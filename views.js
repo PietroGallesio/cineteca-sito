@@ -290,7 +290,7 @@ export function pathsView(ctx) {
     const strip = p.steps.slice(0, 6).map((s) => ctx.byId.get(s.ref)).filter(Boolean).map((t) => poster(t, "w185")).join("");
     return `<li><a class="path" href="#/percorso/${encodeURIComponent(p.id)}">
       <div class="strip">${strip}</div>
-      <div><p class="ptype">${esc(PATH_TYPES[p.type] || p.type)}, ${p.steps.length} titoli</p><h2>${esc(p.title)}</h2><p>${esc(p.description)}</p></div></a></li>`;
+      <div><p class="ptype">${esc(PATH_TYPES[p.type] || p.type)}, ${p.steps.length} titoli${ctx.scoped ? `, ${p.steps.filter((s) => { const t = ctx.byId.get(s.ref); return t && ctx.inScope(t); }).length} sul disco scelto` : ""}</p><h2>${esc(p.title)}</h2><p>${esc(p.description)}</p></div></a></li>`;
   }).join("");
   return `<div class="page"><h1>Percorsi</h1><p class="lede">Sequenze di visione costruite sui titoli della collezione: per autore, per movimento, per stato d'animo.</p><ul class="paths">${items}</ul></div>`;
 }
@@ -300,9 +300,11 @@ export function pathView(p, ctx) {
   const steps = p.steps.map((s) => {
     const t = ctx.byId.get(s.ref);
     if (!t) return "";
-    return `<li><a href="${titleHref(t)}" class="step-poster">${poster(t, "w185")}</a>
+    const here = !ctx.inScope || ctx.inScope(t);
+    const elsewhere = here ? "" : `<p class="warn">Sul disco ${esc([...new Set(t.locations.map((l) => diskName(l.disk)))].join(" o "))}</p>`;
+    return `<li${here ? "" : ' class="off"'}><a href="${titleHref(t)}" class="step-poster">${poster(t, "w185")}</a>
       <div><h2><a href="${titleHref(t)}">${esc(t.title)}</a> <span class="quiet">${esc(t.year ?? "")}</span></h2>
-      <p class="quiet">${esc(director(t))}</p><p>${esc(s.why)}</p></div></li>`;
+      <p class="quiet">${esc(director(t))}</p><p>${esc(s.why)}</p>${elsewhere}</div></li>`;
   }).join("");
   return `<div class="page"><p><a href="#/percorsi">Tutti i percorsi</a></p>
     <p class="ptype">${esc(PATH_TYPES[p.type] || p.type)}</p><h1>${esc(p.title)}</h1><p class="lede">${esc(p.description)}</p>
@@ -357,8 +359,10 @@ export function otherView(items) {
 export const notFound = () => `<div class="page"><h1>Titolo non trovato</h1><p>Il link potrebbe riferirsi a una versione precedente del catalogo.</p><p><a href="#/catalogo">Vai al catalogo</a></p></div>`;
 export const loadError = (msg) => `<div class="page"><h1>Il catalogo non si è caricato</h1><p>Il file dei dati non è raggiungibile (${esc(msg)}). Ricarica la pagina; se apri il sito dal computer, avvialo con «python3 cineteca.py anteprima».</p></div>`;
 
-export function stamp(data, titles) {
+export function stamp(data, titles, disks = null) {
   const d = data.generated ? new Date(data.generated) : null;
   const when = d && !isNaN(d) ? `, aggiornato il ${d.toLocaleDateString("it", { day: "numeric", month: "long", year: "numeric" })}` : "";
+  if (disks && !disks.length) return "Nessun disco collegato: collegane uno, o scegli «Tutti i dischi».";
+  if (disks) return `${titles.length} titoli sul disco ${disks.map(diskName).join(" e ")}${when}.`;
   return `${titles.length} titoli${when}.`;
 }

@@ -216,3 +216,10 @@ dl.credits { display: grid; grid-template-columns: 8.5rem 1fr; gap: .35rem 1rem;
   .steps li::before { font-size: 1.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+
+/* ---------- menu del disco (solo versione personale) ---------- */
+.scope { margin-left: auto; }
+.scope select { font: 600 .95rem var(--cond); color: var(--paper); background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--r); padding: .35rem .6rem; cursor: pointer; }
+body.scoped .scope select { color: var(--lamp); border-color: var(--lamp); }
+.steps li.off { opacity: .55; }

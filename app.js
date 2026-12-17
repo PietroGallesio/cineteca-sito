@@ -39,6 +39,11 @@ export const FACETS = [
 const FACET_BY_KEY = Object.fromEntries(FACETS.map((f) => [f[0], f]));
 const FACET_BY_PARAM = Object.fromEntries(FACETS.map((f) => [f[1], f]));
 
+// Menu del disco (solo versione personale): null = tutti i dischi, altrimenti l'elenco dei dischi ammessi.
+export function scopeTitles(titles, disks) {
+  return disks ? titles.filter((t) => t.locations.some((l) => disks.includes(l.disk))) : titles.slice();
+}
+
 export function applyFilters(titles, filters) {
   const active = Object.entries(filters || {}).filter(([k, vs]) => vs && vs.length && FACET_BY_KEY[k]);
   if (!active.length) return titles.slice();
@@ -117,7 +122,44 @@ export const SORTS = {
 };
 
 // ---------- applicazione ----------
-const app = { data: null, titles: [], byId: new Map(), index: null, state: parseState("") };
+const app = { data: null, all: [], titles: [], byId: new Map(), index: null, state: parseState(""), disks: null, scope: "" };
+const SCOPE_KEY = "cineteca.disco";
+const COLLEGATI = "@collegati";
+const inScope = (t) => !app.disks || t.locations.some((l) => app.disks.includes(l.disk));
+
+async function connectedDisks() {
+  try {
+    const res = await fetch("dischi", { method: "POST", headers: { "Content-Type": "application/json", "X-Cineteca": "1" }, body: "{}" });
+    if (!res.ok) throw new Error(String(res.status));
+    return (await res.json()).connected || [];
+  } catch {
+    return null; // fuori dall'app del Mac non si sa quali dischi sono collegati: si mostrano tutti
+  }
+}
+
+async function applyScope(choice, { rerender = true } = {}) {
+  app.scope = choice || "";
+  try { localStorage.setItem(SCOPE_KEY, app.scope); } catch { /* navigazione privata */ }
+  app.disks = !app.scope ? null : app.scope === COLLEGATI ? await connectedDisks() : [app.scope];
+  app.titles = scopeTitles(app.all, app.disks);
+  app.index = buildIndex(app.titles);
+  const sel = document.getElementById("scope");
+  if (sel) sel.value = app.scope;
+  document.body.classList.toggle("scoped", !!app.disks);
+  document.getElementById("stamp").textContent = V.stamp(app.data, app.titles, app.disks);
+  if (rerender) render();
+}
+
+function setupScope() {
+  const sel = document.getElementById("scope");
+  if (!sel || !app.data.personal) return;
+  const disks = [...new Set(app.all.flatMap((t) => t.locations.map((l) => l.disk)))].sort();
+  sel.innerHTML = `<option value="">Tutti i dischi</option><option value="${COLLEGATI}">Solo quelli collegati ora</option>`
+    + disks.map((d) => `<option value="${V.esc(d)}">Solo ${V.esc(V.diskName(d))}</option>`).join("");
+  sel.addEventListener("change", () => applyScope(sel.value));
+  // Tornando all'app dopo aver collegato o staccato un disco, l'elenco si aggiorna da solo.
+  window.addEventListener("focus", () => { if (app.scope === COLLEGATI) applyScope(COLLEGATI); });
+}
 
 export function limitedValue(t, threshold) {
   return t.score != null && t.score < threshold && t.importance === 0 && !t.cult && !t.autore;
@@ -151,7 +193,7 @@ function render() {
   const { state, data } = app;
   if (state.view !== "catalogo") document.body.classList.remove("facets-open");
   const root = document.getElementById("app");
-  const ctx = { data, state, byId: app.byId, titles: app.titles, hash: stateToHash, facets: FACETS };
+  const ctx = { data, state, byId: app.byId, titles: app.titles, hash: stateToHash, facets: FACETS, inScope, scoped: !!app.disks };
   document.querySelectorAll("[data-nav]").forEach((a) => {
     const coll = state.view === "catalogo" && (state.filters.raccolta || []).length === 1 ? state.filters.raccolta[0] : null;
     const on = coll ? a.dataset.nav === coll
@@ -168,7 +210,7 @@ function render() {
   } else if (state.view === "percorsi") html = V.pathsView(ctx);
   else if (state.view === "percorso") html = V.pathView(data.paths.find((p) => p.id === state.id), ctx);
   else if (state.view === "valore" && data.personal) html = V.limitedView(ctx, limitedValue);
-  else if (state.view === "altro" && data.personal) html = V.otherView(data.titles.filter((t) => t.kind === "extra" || t.kind === "altro"));
+  else if (state.view === "altro" && data.personal) html = V.otherView(data.titles.filter((t) => (t.kind === "extra" || t.kind === "altro") && inScope(t)));
   else {
     const { list, reasons } = currentResults();
     html = V.catalogView(list, reasons, facetCounts(app.titles, state.filters), ctx);
@@ -268,11 +310,13 @@ async function init() {
     return;
   }
   V.setDiskLabels(app.data.disks);
-  app.titles = app.data.titles.filter((t) => t.kind === "film" || t.kind === "series");
+  app.all = app.data.titles.filter((t) => t.kind === "film" || t.kind === "series");
   app.data.titles.forEach((t) => app.byId.set(t.id, t));
-  app.index = buildIndex(app.titles);
   document.body.classList.toggle("personal", !!app.data.personal);
-  document.getElementById("stamp").textContent = V.stamp(app.data, app.titles);
+  let saved = "";
+  if (app.data.personal) { try { saved = localStorage.getItem(SCOPE_KEY) || ""; } catch { /* niente */ } }
+  setupScope();
+  await applyScope(saved, { rerender: false });
   bind();
   render();
 }
