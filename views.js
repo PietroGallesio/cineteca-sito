@@ -201,6 +201,7 @@ export function locations(t, personal) {
         const d = { id: esc(t.id), i };
         extra += `<span class="find">
           <button type="button" class="btn lamp" data-act="guarda" data-id="${d.id}" data-i="${i}">Guarda · disco ${esc(diskName(l.disk))}</button>
+          <button type="button" class="btn ghost" data-act="tv" data-id="${d.id}" data-i="${i}">Guarda sulla TV</button>
           <button type="button" class="btn ghost" data-act="finder" data-id="${d.id}" data-i="${i}">Mostra nel Finder</button>
         </span><p class="find-msg" role="status" aria-live="polite"></p>`;
       }

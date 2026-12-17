@@ -262,7 +262,7 @@ function bind() {
     else if (act === "more") el.closest(".facet").classList.toggle("all");
     else if (act === "facets") document.body.classList.toggle("facets-open");
     else if (act === "back") { history.length > 1 ? history.back() : go(parseState("")); }
-    else if (act === "guarda" || act === "finder") findOnDisk(el);
+    else if (act === "guarda" || act === "tv" || act === "finder") findOnDisk(el);
     else if (act === "copy") navigator.clipboard?.writeText(location.href).then(() => { el.textContent = "Link copiato"; });
   });
   document.addEventListener("change", (e) => {
@@ -283,6 +283,7 @@ async function findOnDisk(btn) {
   const msg = btn.closest("li").querySelector(".find-msg");
   const show = (text, ok) => { msg.textContent = text; msg.classList.toggle("warn", !ok); };
   btn.disabled = true;
+  if (btn.dataset.act === "tv") show("Cerco il TV sulla rete…", true);
   try {
     const res = await fetch("azione", {
       method: "POST",
