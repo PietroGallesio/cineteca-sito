@@ -21,6 +21,7 @@ const uniq = (xs) => [...new Set(xs)];
 // [chiave interna, parametro nell'URL, estrattore dei valori]
 export const FACETS = [
   ["kind", "tipo", (t) => [t.kind]],
+  ["raccolta", "raccolta", (t) => [...(t.cult ? ["cult"] : []), ...(t.autore ? ["autore"] : [])]],
   ["section", "sezione", (t) => arr(t.section)],
   ["genre", "genere", (t) => arr(t.genres)],
   ["mood", "mood", (t) => arr(t.moods)],
@@ -63,23 +64,26 @@ export function facetCounts(titles, filters) {
 const VIEWS = ["catalogo", "percorsi", "percorso", "titolo", "valore", "altro"];
 const encId = (s) => encodeURIComponent(s).replace(/%3A/gi, ":");
 
+// Un link copiato male (es. «%» da solo) non deve lasciare la pagina bianca: si tiene il testo com'è.
+const dec = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
+
 export function parseState(hash) {
   const h = String(hash || "").replace(/^#\/?/, "");
   const [path, query = ""] = h.split("?");
   const [first, ...rest] = path.split("/");
   const view = VIEWS.includes(first) ? first : "catalogo";
   const state = { view, q: "", filters: {}, sort: "", id: null, threshold: null, layout: "" };
-  if ((view === "titolo" || view === "percorso") && rest.length) state.id = decodeURIComponent(rest.join("/"));
+  if ((view === "titolo" || view === "percorso") && rest.length) state.id = dec(rest.join("/"));
   for (const part of query.split("&")) {
     if (!part) continue;
     const i = part.indexOf("=");
     const k = i < 0 ? part : part.slice(0, i);
     const raw = i < 0 ? "" : part.slice(i + 1);
-    if (k === "q") state.q = decodeURIComponent(raw);
-    else if (k === "ordina") state.sort = decodeURIComponent(raw);
-    else if (k === "vista") state.layout = decodeURIComponent(raw);
+    if (k === "q") state.q = dec(raw);
+    else if (k === "ordina") state.sort = dec(raw);
+    else if (k === "vista") state.layout = dec(raw);
     else if (k === "soglia") state.threshold = Number(raw) || null;
-    else if (FACET_BY_PARAM[k]) state.filters[FACET_BY_PARAM[k][0]] = raw.split(",").filter(Boolean).map(decodeURIComponent);
+    else if (FACET_BY_PARAM[k]) state.filters[FACET_BY_PARAM[k][0]] = raw.split(",").filter(Boolean).map(dec);
   }
   return state;
 }
@@ -116,7 +120,7 @@ export const SORTS = {
 const app = { data: null, titles: [], byId: new Map(), index: null, state: parseState("") };
 
 export function limitedValue(t, threshold) {
-  return t.score != null && t.score < threshold && t.importance === 0 && !t.cult;
+  return t.score != null && t.score < threshold && t.importance === 0 && !t.cult && !t.autore;
 }
 
 function currentResults() {
@@ -149,7 +153,9 @@ function render() {
   const root = document.getElementById("app");
   const ctx = { data, state, byId: app.byId, titles: app.titles, hash: stateToHash, facets: FACETS };
   document.querySelectorAll("[data-nav]").forEach((a) => {
-    const on = a.dataset.nav === state.view || (a.dataset.nav === "percorsi" && state.view === "percorso");
+    const coll = state.view === "catalogo" && (state.filters.raccolta || []).length === 1 ? state.filters.raccolta[0] : null;
+    const on = coll ? a.dataset.nav === coll
+      : a.dataset.nav === state.view || (a.dataset.nav === "percorsi" && state.view === "percorso");
     a.toggleAttribute("aria-current", on);
   });
   const q = document.getElementById("q");

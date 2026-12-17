@@ -125,6 +125,8 @@ table.list { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .tags { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0; }
 .tag { font: 600 .85rem var(--cond); border: 1px solid var(--line); border-radius: var(--r); padding: .1rem .5rem; color: var(--muted); }
 .tag.imp { color: var(--lamp); border-color: var(--lamp); }
+a.tag { text-decoration: none; }
+a.tag:hover { color: var(--paper); border-color: var(--lamp); }
 .synopsis { font: 1.13rem/1.65 var(--serif); margin: 1.1rem 0; max-width: 40rem; }
 .moods { display: flex; flex-wrap: wrap; gap: .4rem; }
 .mood { font-size: .88rem; text-decoration: none; background: var(--panel); border-radius: 999px; padding: .15rem .7rem; }

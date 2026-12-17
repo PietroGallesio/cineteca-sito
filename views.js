@@ -13,7 +13,7 @@ const country = (c) => { try { return regionNames?.of(c) || c; } catch { return 
 const language = (c) => { try { return languageNames?.of(c) || c; } catch { return c; } };
 
 export const FACET_LABELS = {
-  kind: "Tipo", section: "Sezione", genre: "Genere", mood: "Mood", impegno: "Impegno", decade: "Decennio",
+  kind: "Tipo", raccolta: "Raccolta", section: "Sezione", genre: "Genere", mood: "Mood", impegno: "Impegno", decade: "Decennio",
   country: "Paese", language: "Lingua originale", director: "Regia", score: "Voto", importance: "Importanza",
   runtime: "Durata", disk: "Disco", sub_ita: "Sottotitoli",
 };
@@ -37,6 +37,7 @@ export function valueLabel(key, v) {
     case "importance": return IMPORTANCE[v] || v;
     case "runtime": return RUNTIME_LABELS[v] || v;
     case "sub_ita": return "Con sottotitoli italiani";
+    case "raccolta": return { cult: "Cult", autore: "Film d'autore" }[v] || v;
     default: return v;
   }
 }
@@ -48,6 +49,7 @@ function orderValues(key, counts, selected) {
   if (key === "score") return SCORE_BANDS.filter((b) => vals.includes(b));
   if (key === "runtime") return RUNTIME_BANDS.filter((b) => vals.includes(b));
   if (key === "importance") return vals.sort().reverse();
+  if (key === "raccolta") return ["cult", "autore"].filter((x) => vals.includes(x));
   if (key === "section") return SECTIONS.filter((x) => vals.includes(x));
   return vals.sort((a, b) => (counts[b] || 0) - (counts[a] || 0) || a.localeCompare(b, "it"));
 }
@@ -223,7 +225,8 @@ export function titleView(t, ctx) {
   if (t.language) facts.push(`lingua ${esc(language(t.language))}`);
   const tags = [];
   if (t.importance > 0) tags.push(`<span class="tag imp imp-${t.importance}">${IMPORTANCE[t.importance]}</span>`);
-  if (t.cult) tags.push(`<span class="tag">Cult</span>`);
+  if (t.cult) tags.push(`<a class="tag" href="#/catalogo?raccolta=cult">Cult</a>`);
+  if (t.autore) tags.push(`<a class="tag" href="#/catalogo?raccolta=autore">Film d'autore</a>`);
   if (t.impegno) tags.push(`<span class="tag">Impegno ${esc(t.impegno)}</span>`);
   if (t.sub_ita) tags.push(`<span class="tag">Sottotitoli italiani</span>`);
   arr(t.edition).forEach((e) => tags.push(`<span class="tag">${esc(e)}</span>`));
@@ -311,7 +314,7 @@ export function limitedView(ctx, limitedValue) {
   const dupHtml = dups.map((t) => `<li><a href="${titleHref(t)}">${esc(t.title)}</a> <span class="quiet">${esc(t.year ?? "")}</span>
     <ul>${t.locations.map((l) => `<li>${esc(l.disk)} › ${esc(l.relpath)} <span class="quiet">${gb(l.size)}</span></li>`).join("")}</ul></li>`).join("");
   return `<div class="page wide"><h1>Valore limitato</h1>
-    <p class="lede">Titoli con voto basso, nessuna importanza riconosciuta e non segnati come cult: i candidati a liberare spazio. Nessun file viene toccato.</p>
+    <p class="lede">Titoli con voto basso, nessuna importanza riconosciuta, né cult né d'autore: i candidati a liberare spazio. Nessun file viene toccato.</p>
     <label class="slider">Soglia di voto <input type="range" id="threshold" min="30" max="80" step="1" value="${thr}"><output id="thr-out">${thr}</output></label>
     <div id="limited-body">${limitedBody(ctx.titles, thr, limitedValue)}</div>
     <h2>Duplicati</h2>
