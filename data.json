@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-17T16:37:09+00:00",
+ "generated": "2026-12-17T16:53:36+00:00",
  "paths": [
   {
    "id": "inizio-pietre-miliari",
@@ -874,6 +874,10 @@
    ]
   }
  ],
+ "disks": {
+  "Film 2TB": "Black",
+  "Orange 1TB": "Orange"
+ },
  "vocab": {
   "moods": [
    "leggero",

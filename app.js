@@ -220,6 +220,7 @@ function bind() {
     else if (act === "more") el.closest(".facet").classList.toggle("all");
     else if (act === "facets") document.body.classList.toggle("facets-open");
     else if (act === "back") { history.length > 1 ? history.back() : go(parseState("")); }
+    else if (act === "guarda" || act === "finder") findOnDisk(el);
     else if (act === "copy") navigator.clipboard?.writeText(location.href).then(() => { el.textContent = "Link copiato"; });
   });
   document.addEventListener("change", (e) => {
@@ -235,6 +236,27 @@ function bind() {
   window.addEventListener("hashchange", render);
 }
 
+// «Guarda» (VLC) e «Mostra nel Finder»: li esegue l'app Cineteca sul Mac, che sa dove sono i dischi.
+async function findOnDisk(btn) {
+  const msg = btn.closest("li").querySelector(".find-msg");
+  const show = (text, ok) => { msg.textContent = text; msg.classList.toggle("warn", !ok); };
+  btn.disabled = true;
+  try {
+    const res = await fetch("azione", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Cineteca": "1" },
+      body: JSON.stringify({ act: btn.dataset.act, id: btn.dataset.id, i: Number(btn.dataset.i) }),
+    });
+    if (!res.ok) throw new Error(String(res.status));
+    const r = await res.json();
+    show(r.message, r.ok);
+  } catch {
+    show("Questo pulsante funziona solo nell'app Cineteca sul Mac.", false);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 async function init() {
   const root = document.getElementById("app");
   try {
@@ -245,6 +267,7 @@ async function init() {
     root.innerHTML = V.loadError(e.message);
     return;
   }
+  V.setDiskLabels(app.data.disks);
   app.titles = app.data.titles.filter((t) => t.kind === "film" || t.kind === "series");
   app.data.titles.forEach((t) => app.byId.set(t.id, t));
   app.index = buildIndex(app.titles);

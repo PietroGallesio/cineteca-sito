@@ -27,9 +27,15 @@ const RUNTIME_BANDS = ["<90", "90-120", ">120"];
 const RUNTIME_LABELS = { "<90": "Sotto i 90 minuti", "90-120": "Da 90 a 120 minuti", ">120": "Oltre i 120 minuti" };
 const PATH_TYPES = { autore: "Autore", movimento: "Movimento", mood: "Mood", tema: "Tema", inizio: "Per cominciare" };
 
+// Nomi dei dischi scelti dall'utente (data/curation/disks.json), es. «Film 2TB» → «Black».
+let DISK_LABELS = {};
+export function setDiskLabels(m) { DISK_LABELS = m || {}; }
+export const diskName = (d) => DISK_LABELS[d] || d;
+
 export function valueLabel(key, v) {
   switch (key) {
     case "kind": return { film: "Film", series: "Serie" }[v] || v;
+    case "disk": return diskName(v);
     case "decade": return Number(v) < 2000 ? `Anni '${v.slice(2)}` : `Anni ${v}`;
     case "country": return country(v);
     case "language": return language(v);
@@ -183,14 +189,21 @@ function ratings(t) {
   return `<div class="ratings">${main}${src.length ? `<ul>${src.join("")}</ul>` : ""}</div>`;
 }
 
-function locations(t, personal) {
-  const items = t.locations.map((l) => {
-    const trail = l.category ? [l.disk, l.category] : [l.disk];
+export function locations(t, personal) {
+  const items = t.locations.map((l, i) => {
+    const trail = l.category ? [diskName(l.disk), l.category] : [diskName(l.disk)];
     if (personal && l.folder) trail.push(l.folder);
     let extra = "";
     if (personal) {
       const eps = arr(l.episodes).length;
       extra = `<small>${l.relpath ? esc(l.relpath) : ""}${l.size ? ` (${gb(l.size)}${eps ? `, ${eps} episodi` : ""})` : ""}</small>`;
+      if (l.relpath) {
+        const d = { id: esc(t.id), i };
+        extra += `<span class="find">
+          <button type="button" class="btn lamp" data-act="guarda" data-id="${d.id}" data-i="${i}">Guarda · disco ${esc(diskName(l.disk))}</button>
+          <button type="button" class="btn ghost" data-act="finder" data-id="${d.id}" data-i="${i}">Mostra nel Finder</button>
+        </span><p class="find-msg" role="status" aria-live="polite"></p>`;
+      }
     }
     return `<li><span class="trail">${trail.map(esc).join(' <span aria-hidden="true">›</span> ')}</span>${extra}</li>`;
   }).join("");
@@ -312,7 +325,7 @@ export function limitedView(ctx, limitedValue) {
   const dups = ctx.titles.filter((t) => t.duplicate);
   const dupFree = dups.reduce((n, t) => n + t.size_total - Math.max(...t.locations.map((l) => l.size)), 0);
   const dupHtml = dups.map((t) => `<li><a href="${titleHref(t)}">${esc(t.title)}</a> <span class="quiet">${esc(t.year ?? "")}</span>
-    <ul>${t.locations.map((l) => `<li>${esc(l.disk)} › ${esc(l.relpath)} <span class="quiet">${gb(l.size)}</span></li>`).join("")}</ul></li>`).join("");
+    <ul>${t.locations.map((l) => `<li>${esc(diskName(l.disk))} › ${esc(l.relpath)} <span class="quiet">${gb(l.size)}</span></li>`).join("")}</ul></li>`).join("");
   return `<div class="page wide"><h1>Valore limitato</h1>
     <p class="lede">Titoli con voto basso, nessuna importanza riconosciuta, né cult né d'autore: i candidati a liberare spazio. Nessun file viene toccato.</p>
     <label class="slider">Soglia di voto <input type="range" id="threshold" min="30" max="80" step="1" value="${thr}"><output id="thr-out">${thr}</output></label>
