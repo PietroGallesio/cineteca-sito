@@ -13,11 +13,14 @@ const country = (c) => { try { return regionNames?.of(c) || c; } catch { return 
 const language = (c) => { try { return languageNames?.of(c) || c; } catch { return c; } };
 
 export const FACET_LABELS = {
-  kind: "Tipo", category: "Cartella", genre: "Genere", mood: "Mood", impegno: "Impegno", decade: "Decennio",
+  kind: "Tipo", section: "Sezione", genre: "Genere", mood: "Mood", impegno: "Impegno", decade: "Decennio",
   country: "Paese", language: "Lingua originale", director: "Regia", score: "Voto", importance: "Importanza",
   runtime: "Durata", disk: "Disco", sub_ita: "Sottotitoli",
 };
 const IMPORTANCE = { 3: "Pietra miliare", 2: "Importante", 1: "Notevole" };
+// Stesso ordine di SECTIONS in cineteca/curation.py.
+const SECTIONS = ["Dramma e sentimenti", "Commedia", "Thriller, crimine e mistero", "Horror",
+  "Fantascienza e fantasy", "Avventura e azione", "Storia, guerra e western", "Animazione", "Documentari"];
 const SCORE_BANDS = ["90+", "80-89", "70-79", "60-69", "<60", "nd"];
 const SCORE_LABELS = { "90+": "90 e oltre", "80-89": "80–89", "70-79": "70–79", "60-69": "60–69", "<60": "Sotto 60", nd: "Senza voto" };
 const RUNTIME_BANDS = ["<90", "90-120", ">120"];
@@ -34,7 +37,6 @@ export function valueLabel(key, v) {
     case "importance": return IMPORTANCE[v] || v;
     case "runtime": return RUNTIME_LABELS[v] || v;
     case "sub_ita": return "Con sottotitoli italiani";
-    case "category": return v || "Senza cartella";
     default: return v;
   }
 }
@@ -46,6 +48,7 @@ function orderValues(key, counts, selected) {
   if (key === "score") return SCORE_BANDS.filter((b) => vals.includes(b));
   if (key === "runtime") return RUNTIME_BANDS.filter((b) => vals.includes(b));
   if (key === "importance") return vals.sort().reverse();
+  if (key === "section") return SECTIONS.filter((x) => vals.includes(x));
   return vals.sort((a, b) => (counts[b] || 0) - (counts[a] || 0) || a.localeCompare(b, "it"));
 }
 
@@ -180,7 +183,7 @@ function ratings(t) {
 
 function locations(t, personal) {
   const items = t.locations.map((l) => {
-    const trail = [l.disk, l.category || "radice"];
+    const trail = l.category ? [l.disk, l.category] : [l.disk];
     if (personal && l.folder) trail.push(l.folder);
     let extra = "";
     if (personal) {
@@ -253,7 +256,7 @@ export function titleView(t, ctx) {
         ${moods ? `<p class="moods">${moods}</p>` : ""}
         ${ratings(t)}
         ${credits(t)}
-        ${genres || awards ? `<dl class="credits">${genres ? `<dt>Genere</dt><dd>${genres}</dd>` : ""}${awards}</dl>` : ""}
+        ${t.section || genres || awards ? `<dl class="credits">${t.section ? `<dt>Sezione</dt><dd><a href="#/catalogo?sezione=${encodeURIComponent(t.section)}">${esc(t.section)}</a></dd>` : ""}${genres ? `<dt>Genere</dt><dd>${genres}</dd>` : ""}${awards}</dl>` : ""}
         <h2>Dove si trova</h2>${locations(t, personal)}
         ${inPaths.length ? `<h2>Nei percorsi</h2><ul class="inpaths">${inPaths.map((p) => `<li><a href="#/percorso/${encodeURIComponent(p.id)}">${esc(p.title)}</a></li>`).join("")}</ul>` : ""}
         ${links.length ? `<p class="links">${links.join("")}</p>` : ""}

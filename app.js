@@ -21,7 +21,7 @@ const uniq = (xs) => [...new Set(xs)];
 // [chiave interna, parametro nell'URL, estrattore dei valori]
 export const FACETS = [
   ["kind", "tipo", (t) => [t.kind]],
-  ["category", "categoria", (t) => uniq(t.locations.map((l) => l.category).filter(Boolean))],
+  ["section", "sezione", (t) => arr(t.section)],
   ["genre", "genere", (t) => arr(t.genres)],
   ["mood", "mood", (t) => arr(t.moods)],
   ["impegno", "impegno", (t) => arr(t.impegno)],
