@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-17T15:28:02+00:00",
+ "generated": "2026-12-17T15:44:36+00:00",
  "paths": [
   {
    "id": "inizio-pietre-miliari",
@@ -17740,7 +17740,7 @@
    "kind": "film",
    "verified": true,
    "edition": [],
-   "score": 100,
+   "score": null,
    "importance": 0,
    "moods": [
     "divertente",
@@ -19892,7 +19892,7 @@
    "kind": "film",
    "verified": true,
    "edition": [],
-   "score": 100,
+   "score": null,
    "importance": 0,
    "moods": [
     "ironico",
@@ -29130,7 +29130,7 @@
    "kind": "film",
    "verified": true,
    "edition": [],
-   "score": 45,
+   "score": null,
    "importance": 0,
    "moods": [
     "teso",
@@ -30836,7 +30836,7 @@
    "kind": "film",
    "verified": true,
    "edition": [],
-   "score": 40,
+   "score": null,
    "importance": 0,
    "moods": [
     "teso",
@@ -36242,7 +36242,7 @@
    "kind": "film",
    "verified": true,
    "edition": [],
-   "score": 19,
+   "score": null,
    "importance": 0,
    "moods": [
     "inquietante",
@@ -58870,7 +58870,7 @@
    "kind": "film",
    "verified": true,
    "edition": [],
-   "score": 61,
+   "score": null,
    "importance": 0,
    "moods": [
     "adrenalinico",
@@ -62954,7 +62954,7 @@
    "kind": "film",
    "verified": true,
    "edition": [],
-   "score": 75,
+   "score": null,
    "importance": 0,
    "moods": [
     "teso",
