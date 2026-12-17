@@ -230,7 +230,7 @@ function render() {
 // Sul TV la selezione non deve perdersi quando la pagina si ridisegna (per esempio dopo un filtro).
 function focusSelector(el, root) {
   if (!el || !root.contains(el)) return null;
-  const attrs = ["act", "key", "value", "id", "i"].filter((k) => el.dataset[k] !== undefined)
+  const attrs = ["act", "key", "value", "id", "i", "ep"].filter((k) => el.dataset[k] !== undefined)
     .map((k) => `[data-${k}="${CSS.escape(el.dataset[k])}"]`).join("");
   if (attrs) return attrs;
   const href = el.getAttribute("href");
@@ -329,6 +329,7 @@ async function findOnDisk(btn) {
 
 // Sul TV: il Mac controlla che il disco sia collegato, poi l'app apre il lettore sul televisore.
 async function playOnTv(btn) {
+  const ep = btn.dataset.ep == null ? null : Number(btn.dataset.ep);
   const msg = btn.closest("li").querySelector(".find-msg");
   const show = (text, ok) => { msg.textContent = text; msg.classList.toggle("warn", !ok); };
   btn.disabled = true;
@@ -336,12 +337,17 @@ async function playOnTv(btn) {
     const res = await fetch("azione", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Cineteca": "1" },
-      body: JSON.stringify({ act: "controlla", id: btn.dataset.id, i: Number(btn.dataset.i) }),
+      body: JSON.stringify({ act: "controlla", id: btn.dataset.id, i: Number(btn.dataset.i), ...(ep == null ? {} : { ep }) }),
     });
     if (!res.ok) throw new Error(String(res.status));
     const r = await res.json();
+    if (r.ok && ep != null && typeof globalThis.CinetecaTV.playEpisode !== "function") {
+      show("Per guardare gli episodi serve la nuova versione dell'app sul TV.", false);
+      return;
+    }
     show(r.message, r.ok);
-    if (r.ok) globalThis.CinetecaTV.play(btn.dataset.id, Number(btn.dataset.i), btn.dataset.title || "");
+    if (r.ok && ep != null) globalThis.CinetecaTV.playEpisode(btn.dataset.id, Number(btn.dataset.i), ep, btn.dataset.title || "");
+    else if (r.ok) globalThis.CinetecaTV.play(btn.dataset.id, Number(btn.dataset.i), btn.dataset.title || "");
   } catch {
     show("Il Mac non risponde: controlla che sia acceso e che l'app Cineteca sia aperta.", false);
   } finally {

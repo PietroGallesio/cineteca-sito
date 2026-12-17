@@ -233,3 +233,7 @@ body.tv .top { position: static; }
 body.tv .facets { top: 1rem; max-height: calc(100vh - 2rem); }
 body.tv .tp-poster { top: 1rem; }
 body.tv .grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 1.2rem .9rem; }
+.episodes { margin-top: .6rem; }
+.episodes .season { margin: .8rem 0 .4rem; font: 600 .95rem var(--cond); color: var(--muted); }
+.episodes .eps { display: flex; flex-wrap: wrap; gap: .45rem; }
+.episodes .eps .btn { min-width: 4.2rem; padding: .35rem .6rem; }

@@ -189,6 +189,21 @@ function ratings(t) {
   return `<div class="ratings">${main}${src.length ? `<ul>${src.join("")}</ul>` : ""}</div>`;
 }
 
+// Episodi di una cartella di serie, da far partire uno alla volta sul TV.
+const pad = (n) => String(n).padStart(2, "0");
+function episodeButtons(t, l, i) {
+  const groups = new Map();
+  l.files.forEach(([season, episode, relpath], ep) => {
+    const head = season == null ? "Altri file" : `Stagione ${season}`;
+    const name = season == null ? relpath.split("/").pop().replace(/\.[^.]+$/, "")
+      : `${season}×${episode == null ? "?" : pad(episode)}`;
+    if (!groups.has(head)) groups.set(head, []);
+    groups.get(head).push(`<button type="button" class="btn ghost" data-act="play" data-id="${esc(t.id)}" data-i="${i}" data-ep="${ep}" data-title="${esc(`${t.title} ${name}`)}">${esc(name)}</button>`);
+  });
+  return `<div class="episodes only-tv">${[...groups].map(([head, btns]) =>
+    `<p class="season">${esc(head)} · disco ${esc(diskName(l.disk))}</p><div class="eps">${btns.join("")}</div>`).join("")}</div>`;
+}
+
 export function locations(t, personal) {
   const items = t.locations.map((l, i) => {
     const trail = l.category ? [diskName(l.disk), l.category] : [diskName(l.disk)];
@@ -199,12 +214,13 @@ export function locations(t, personal) {
       extra = `<small>${l.relpath ? esc(l.relpath) : ""}${l.size ? ` (${gb(l.size)}${eps ? `, ${eps} episodi` : ""})` : ""}</small>`;
       if (l.relpath) {
         const d = { id: esc(t.id), i };
+        const epList = arr(l.files).length ? episodeButtons(t, l, i) : "";
         extra += `<span class="find">
-          <button type="button" class="btn lamp only-tv" data-act="play" data-id="${d.id}" data-i="${i}" data-title="${esc(t.title)}">Guarda · disco ${esc(diskName(l.disk))}</button>
+          ${epList ? "" : `<button type="button" class="btn lamp only-tv" data-act="play" data-id="${d.id}" data-i="${i}" data-title="${esc(t.title)}">Guarda · disco ${esc(diskName(l.disk))}</button>`}
           <button type="button" class="btn lamp only-mac" data-act="guarda" data-id="${d.id}" data-i="${i}">Guarda · disco ${esc(diskName(l.disk))}</button>
           <button type="button" class="btn ghost only-mac" data-act="tv" data-id="${d.id}" data-i="${i}">Guarda sulla TV</button>
           <button type="button" class="btn ghost only-mac" data-act="finder" data-id="${d.id}" data-i="${i}">Mostra nel Finder</button>
-        </span><p class="find-msg" role="status" aria-live="polite"></p>`;
+        </span>${epList}<p class="find-msg" role="status" aria-live="polite"></p>`;
       }
     }
     return `<li><span class="trail">${trail.map(esc).join(' <span aria-hidden="true">›</span> ')}</span>${extra}</li>`;
