@@ -1,0 +1,251 @@
+// Cineteca: stato nell'URL, filtri a faccette, avvio e gestione degli eventi.
+import { buildIndex, search } from "./search.js";
+import * as V from "./views.js";
+
+// ---------- faccette ----------
+function band(score) {
+  if (score == null) return "nd";
+  if (score >= 90) return "90+";
+  if (score >= 80) return "80-89";
+  if (score >= 70) return "70-79";
+  if (score >= 60) return "60-69";
+  return "<60";
+}
+function runtimeBand(m) {
+  if (!m) return null;
+  return m < 90 ? "<90" : m <= 120 ? "90-120" : ">120";
+}
+const arr = (x) => (x == null ? [] : Array.isArray(x) ? x : [x]);
+const uniq = (xs) => [...new Set(xs)];
+
+// [chiave interna, parametro nell'URL, estrattore dei valori]
+export const FACETS = [
+  ["kind", "tipo", (t) => [t.kind]],
+  ["category", "categoria", (t) => uniq(t.locations.map((l) => l.category).filter(Boolean))],
+  ["genre", "genere", (t) => arr(t.genres)],
+  ["mood", "mood", (t) => arr(t.moods)],
+  ["impegno", "impegno", (t) => arr(t.impegno)],
+  ["decade", "decennio", (t) => (t.year ? [String(Math.floor(t.year / 10) * 10)] : [])],
+  ["country", "paese", (t) => arr(t.countries)],
+  ["language", "lingua", (t) => arr(t.language)],
+  ["director", "regista", (t) => uniq([...arr(t.directors), ...arr(t.creators)])],
+  ["score", "voto", (t) => [band(t.score)]],
+  ["importance", "importanza", (t) => (t.importance > 0 ? [String(t.importance)] : [])],
+  ["runtime", "durata", (t) => arr(runtimeBand(t.runtime))],
+  ["disk", "disco", (t) => uniq(t.locations.map((l) => l.disk))],
+  ["sub_ita", "sub", (t) => (t.sub_ita ? ["si"] : [])],
+];
+const FACET_BY_KEY = Object.fromEntries(FACETS.map((f) => [f[0], f]));
+const FACET_BY_PARAM = Object.fromEntries(FACETS.map((f) => [f[1], f]));
+
+export function applyFilters(titles, filters) {
+  const active = Object.entries(filters || {}).filter(([k, vs]) => vs && vs.length && FACET_BY_KEY[k]);
+  if (!active.length) return titles.slice();
+  return titles.filter((t) => active.every(([k, vs]) => {
+    const have = FACET_BY_KEY[k][2](t);
+    return vs.some((v) => have.includes(v));
+  }));
+}
+
+export function facetCounts(titles, filters) {
+  const out = {};
+  for (const [key, , values] of FACETS) {
+    const others = { ...(filters || {}) };
+    delete others[key];
+    const counts = {};
+    for (const t of applyFilters(titles, others)) for (const v of values(t)) counts[v] = (counts[v] || 0) + 1;
+    out[key] = counts;
+  }
+  return out;
+}
+
+// ---------- stato nell'URL ----------
+const VIEWS = ["catalogo", "percorsi", "percorso", "titolo", "valore", "altro"];
+const encId = (s) => encodeURIComponent(s).replace(/%3A/gi, ":");
+
+export function parseState(hash) {
+  const h = String(hash || "").replace(/^#\/?/, "");
+  const [path, query = ""] = h.split("?");
+  const [first, ...rest] = path.split("/");
+  const view = VIEWS.includes(first) ? first : "catalogo";
+  const state = { view, q: "", filters: {}, sort: "", id: null, threshold: null, layout: "" };
+  if ((view === "titolo" || view === "percorso") && rest.length) state.id = decodeURIComponent(rest.join("/"));
+  for (const part of query.split("&")) {
+    if (!part) continue;
+    const i = part.indexOf("=");
+    const k = i < 0 ? part : part.slice(0, i);
+    const raw = i < 0 ? "" : part.slice(i + 1);
+    if (k === "q") state.q = decodeURIComponent(raw);
+    else if (k === "ordina") state.sort = decodeURIComponent(raw);
+    else if (k === "vista") state.layout = decodeURIComponent(raw);
+    else if (k === "soglia") state.threshold = Number(raw) || null;
+    else if (FACET_BY_PARAM[k]) state.filters[FACET_BY_PARAM[k][0]] = raw.split(",").filter(Boolean).map(decodeURIComponent);
+  }
+  return state;
+}
+
+export function stateToHash(s) {
+  if (s.view === "titolo" || s.view === "percorso") return `#/${s.view}/${encId(s.id || "")}`;
+  if (s.view === "valore") return "#/valore" + (s.threshold != null ? `?soglia=${s.threshold}` : "");
+  if (s.view === "percorsi" || s.view === "altro") return `#/${s.view}`;
+  const parts = [];
+  if (s.q) parts.push("q=" + encodeURIComponent(s.q));
+  for (const [key, param] of FACETS) {
+    const vs = (s.filters || {})[key];
+    if (vs && vs.length) parts.push(param + "=" + vs.map(encodeURIComponent).join(","));
+  }
+  if (s.sort) parts.push("ordina=" + encodeURIComponent(s.sort));
+  if (s.layout) parts.push("vista=" + encodeURIComponent(s.layout));
+  return "#/catalogo" + (parts.length ? "?" + parts.join("&") : "");
+}
+
+// ---------- ordinamenti ----------
+const coll = new Intl.Collator("it", { sensitivity: "base", numeric: true });
+const byTitle = (a, b) => coll.compare(a.title, b.title);
+const nullsLast = (x, fallback) => (x == null ? fallback : x);
+export const SORTS = {
+  titolo: byTitle,
+  voto: (a, b) => nullsLast(b.score, -1) - nullsLast(a.score, -1) || byTitle(a, b),
+  anno: (a, b) => nullsLast(b.year, 0) - nullsLast(a.year, 0) || byTitle(a, b),
+  importanza: (a, b) => b.importance - a.importance || nullsLast(b.score, -1) - nullsLast(a.score, -1) || byTitle(a, b),
+  durata: (a, b) => nullsLast(a.runtime, 1e9) - nullsLast(b.runtime, 1e9) || byTitle(a, b),
+  aggiunti: (a, b) => (b.added || "").localeCompare(a.added || "") || byTitle(a, b),
+};
+
+// ---------- applicazione ----------
+const app = { data: null, titles: [], byId: new Map(), index: null, state: parseState("") };
+
+export function limitedValue(t, threshold) {
+  return t.score != null && t.score < threshold && t.importance === 0 && !t.cult;
+}
+
+function currentResults() {
+  const { state } = app;
+  let list = applyFilters(app.titles, state.filters);
+  const reasons = new Map();
+  if (state.q.trim()) {
+    const allowed = new Set(list.map((t) => t.id));
+    const hits = search(app.index, state.q, 500).filter((h) => allowed.has(h.id));
+    hits.forEach((h) => reasons.set(h.id, h.reason));
+    list = hits.map((h) => app.byId.get(h.id));
+    if (state.sort && SORTS[state.sort]) list.sort(SORTS[state.sort]);
+  } else {
+    list.sort(SORTS[state.sort] || byTitle);
+  }
+  return { list, reasons };
+}
+
+function go(state, replace = false) {
+  const h = stateToHash(state);
+  if (replace) { history.replaceState(null, "", h); render(); }
+  else if (location.hash !== h) location.hash = h;
+  else render();
+}
+
+function render() {
+  app.state = parseState(location.hash);
+  const { state, data } = app;
+  if (state.view !== "catalogo") document.body.classList.remove("facets-open");
+  const root = document.getElementById("app");
+  const ctx = { data, state, byId: app.byId, titles: app.titles, hash: stateToHash, facets: FACETS };
+  document.querySelectorAll("[data-nav]").forEach((a) => {
+    const on = a.dataset.nav === state.view || (a.dataset.nav === "percorsi" && state.view === "percorso");
+    a.toggleAttribute("aria-current", on);
+  });
+  const q = document.getElementById("q");
+  if (document.activeElement !== q) q.value = state.q;
+  let html, title = "Cineteca";
+  if (state.view === "titolo") {
+    const t = app.byId.get(state.id);
+    html = t ? V.titleView(t, ctx) : V.notFound();
+    if (t) title = `${t.title} · Cineteca`;
+  } else if (state.view === "percorsi") html = V.pathsView(ctx);
+  else if (state.view === "percorso") html = V.pathView(data.paths.find((p) => p.id === state.id), ctx);
+  else if (state.view === "valore" && data.personal) html = V.limitedView(ctx, limitedValue);
+  else if (state.view === "altro" && data.personal) html = V.otherView(data.titles.filter((t) => t.kind === "extra" || t.kind === "altro"));
+  else {
+    const { list, reasons } = currentResults();
+    html = V.catalogView(list, reasons, facetCounts(app.titles, state.filters), ctx);
+  }
+  root.innerHTML = html;
+  document.title = title;
+  if (state.view !== "catalogo" || !app.keepScroll) window.scrollTo(0, 0);
+  app.keepScroll = false;
+}
+
+function toggleFilter(key, value) {
+  const s = app.state;
+  const vs = new Set(s.filters[key] || []);
+  vs.has(value) ? vs.delete(value) : vs.add(value);
+  s.filters = { ...s.filters, [key]: [...vs] };
+  if (!vs.size) delete s.filters[key];
+  app.keepScroll = true;
+  go({ ...s, view: "catalogo" });
+}
+
+function surprise() {
+  const pool = app.state.view === "catalogo" ? currentResults().list : app.titles;
+  if (!pool.length) return;
+  const t = pool[Math.floor(Math.random() * pool.length)];
+  go({ ...app.state, view: "titolo", id: t.id });
+}
+
+function bind() {
+  const q = document.getElementById("q");
+  q.addEventListener("input", () => {
+    const s = app.state;
+    go({ ...s, view: "catalogo", q: q.value, id: null }, s.view === "catalogo");
+  });
+  document.getElementById("search").addEventListener("submit", (e) => e.preventDefault());
+  document.getElementById("surprise").addEventListener("click", surprise);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== q && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) {
+      e.preventDefault(); q.focus(); q.select();
+    }
+    if (e.key === "Escape") document.body.classList.remove("facets-open");
+  });
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-act]");
+    if (!el) return;
+    const { act, key, value } = el.dataset;
+    if (act === "filter") toggleFilter(key, value);
+    else if (act === "clear") go({ ...app.state, filters: {}, q: "" });
+    else if (act === "layout") { app.keepScroll = true; go({ ...app.state, layout: value === "griglia" ? "" : value }); }
+    else if (act === "more") el.closest(".facet").classList.toggle("all");
+    else if (act === "facets") document.body.classList.toggle("facets-open");
+    else if (act === "back") { history.length > 1 ? history.back() : go(parseState("")); }
+    else if (act === "copy") navigator.clipboard?.writeText(location.href).then(() => { el.textContent = "Link copiato"; });
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "sort") { app.keepScroll = true; go({ ...app.state, sort: e.target.value }); }
+  });
+  document.addEventListener("input", (e) => {
+    if (e.target.id === "threshold") {
+      history.replaceState(null, "", stateToHash({ ...app.state, threshold: Number(e.target.value) }));
+      app.state = parseState(location.hash);
+      V.updateLimited(app, limitedValue);
+    }
+  });
+  window.addEventListener("hashchange", render);
+}
+
+async function init() {
+  const root = document.getElementById("app");
+  try {
+    const res = await fetch("data.json", { cache: "no-cache" });
+    if (!res.ok) throw new Error(`data.json: ${res.status}`);
+    app.data = await res.json();
+  } catch (e) {
+    root.innerHTML = V.loadError(e.message);
+    return;
+  }
+  app.titles = app.data.titles.filter((t) => t.kind === "film" || t.kind === "series");
+  app.data.titles.forEach((t) => app.byId.set(t.id, t));
+  app.index = buildIndex(app.titles);
+  document.body.classList.toggle("personal", !!app.data.personal);
+  document.getElementById("stamp").textContent = V.stamp(app.data, app.titles);
+  bind();
+  render();
+}
+
+if (document.getElementById("app")) init();
