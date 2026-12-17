@@ -200,9 +200,10 @@ export function locations(t, personal) {
       if (l.relpath) {
         const d = { id: esc(t.id), i };
         extra += `<span class="find">
-          <button type="button" class="btn lamp" data-act="guarda" data-id="${d.id}" data-i="${i}">Guarda · disco ${esc(diskName(l.disk))}</button>
-          <button type="button" class="btn ghost" data-act="tv" data-id="${d.id}" data-i="${i}">Guarda sulla TV</button>
-          <button type="button" class="btn ghost" data-act="finder" data-id="${d.id}" data-i="${i}">Mostra nel Finder</button>
+          <button type="button" class="btn lamp only-tv" data-act="play" data-id="${d.id}" data-i="${i}" data-title="${esc(t.title)}">Guarda · disco ${esc(diskName(l.disk))}</button>
+          <button type="button" class="btn lamp only-mac" data-act="guarda" data-id="${d.id}" data-i="${i}">Guarda · disco ${esc(diskName(l.disk))}</button>
+          <button type="button" class="btn ghost only-mac" data-act="tv" data-id="${d.id}" data-i="${i}">Guarda sulla TV</button>
+          <button type="button" class="btn ghost only-mac" data-act="finder" data-id="${d.id}" data-i="${i}">Mostra nel Finder</button>
         </span><p class="find-msg" role="status" aria-live="polite"></p>`;
       }
     }

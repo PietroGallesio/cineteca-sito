@@ -223,3 +223,13 @@ dl.credits { display: grid; grid-template-columns: 8.5rem 1fr; gap: .35rem 1rem;
   border-radius: var(--r); padding: .35rem .6rem; cursor: pointer; }
 body.scoped .scope select { color: var(--lamp); border-color: var(--lamp); }
 .steps li.off { opacity: .55; }
+
+/* ---------- app Cineteca sul TV: si usa con il telecomando ---------- */
+body:not(.tv) .only-tv, body.tv .only-mac { display: none; }
+body.tv :focus { outline: 4px solid var(--lamp); outline-offset: 3px; }
+body.tv a.card:focus { transform: scale(1.05); transition: transform .12s; position: relative; z-index: 2; }
+body.tv .skip { display: none; }
+body.tv .top { position: static; }
+body.tv .facets { top: 1rem; max-height: calc(100vh - 2rem); }
+body.tv .tp-poster { top: 1rem; }
+body.tv .grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 1.2rem .9rem; }

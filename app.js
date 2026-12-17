@@ -1,6 +1,10 @@
 // Cineteca: stato nell'URL, filtri a faccette, avvio e gestione degli eventi.
 import { buildIndex, search } from "./search.js";
 import * as V from "./views.js";
+import { focusFirst, setupTvNav } from "./tvnav.js";
+
+// L'app Cineteca per Android TV si presenta così: la pagina passa ai comandi del telecomando.
+const ON_TV = typeof navigator !== "undefined" && navigator.userAgent.includes("CinetecaTV") && !!globalThis.CinetecaTV;
 
 // ---------- faccette ----------
 function band(score) {
@@ -215,10 +219,32 @@ function render() {
     const { list, reasons } = currentResults();
     html = V.catalogView(list, reasons, facetCounts(app.titles, state.filters), ctx);
   }
+  const keep = ON_TV ? focusSelector(document.activeElement, root) : null;
   root.innerHTML = html;
   document.title = title;
   if (state.view !== "catalogo" || !app.keepScroll) window.scrollTo(0, 0);
+  if (ON_TV) tvFocus(keep, state);
   app.keepScroll = false;
+}
+
+// Sul TV la selezione non deve perdersi quando la pagina si ridisegna (per esempio dopo un filtro).
+function focusSelector(el, root) {
+  if (!el || !root.contains(el)) return null;
+  const attrs = ["act", "key", "value", "id", "i"].filter((k) => el.dataset[k] !== undefined)
+    .map((k) => `[data-${k}="${CSS.escape(el.dataset[k])}"]`).join("");
+  if (attrs) return attrs;
+  const href = el.getAttribute("href");
+  return href ? `a[href="${CSS.escape(href)}"]` : null;
+}
+
+function tvFocus(keep, state) {
+  const root = document.getElementById("app");
+  const kept = keep && root.querySelector(keep);
+  if (kept) { kept.focus({ preventScroll: true }); return; }
+  const inHeader = document.querySelector("header.top").contains(document.activeElement);
+  if (inHeader && state.view === "catalogo") return; // sta scrivendo una ricerca o scegliendo dal menu
+  const play = state.view === "titolo" && root.querySelector('[data-act="play"]');
+  if (play) play.focus(); else focusFirst();
 }
 
 function toggleFilter(key, value) {
@@ -263,6 +289,7 @@ function bind() {
     else if (act === "facets") document.body.classList.toggle("facets-open");
     else if (act === "back") { history.length > 1 ? history.back() : go(parseState("")); }
     else if (act === "guarda" || act === "tv" || act === "finder") findOnDisk(el);
+    else if (act === "play") playOnTv(el);
     else if (act === "copy") navigator.clipboard?.writeText(location.href).then(() => { el.textContent = "Link copiato"; });
   });
   document.addEventListener("change", (e) => {
@@ -300,6 +327,29 @@ async function findOnDisk(btn) {
   }
 }
 
+// Sul TV: il Mac controlla che il disco sia collegato, poi l'app apre il lettore sul televisore.
+async function playOnTv(btn) {
+  const msg = btn.closest("li").querySelector(".find-msg");
+  const show = (text, ok) => { msg.textContent = text; msg.classList.toggle("warn", !ok); };
+  btn.disabled = true;
+  try {
+    const res = await fetch("azione", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Cineteca": "1" },
+      body: JSON.stringify({ act: "controlla", id: btn.dataset.id, i: Number(btn.dataset.i) }),
+    });
+    if (!res.ok) throw new Error(String(res.status));
+    const r = await res.json();
+    show(r.message, r.ok);
+    if (r.ok) globalThis.CinetecaTV.play(btn.dataset.id, Number(btn.dataset.i), btn.dataset.title || "");
+  } catch {
+    show("Il Mac non risponde: controlla che sia acceso e che l'app Cineteca sia aperta.", false);
+  } finally {
+    btn.disabled = false;
+    btn.focus();
+  }
+}
+
 async function init() {
   const root = document.getElementById("app");
   try {
@@ -314,6 +364,8 @@ async function init() {
   app.all = app.data.titles.filter((t) => t.kind === "film" || t.kind === "series");
   app.data.titles.forEach((t) => app.byId.set(t.id, t));
   document.body.classList.toggle("personal", !!app.data.personal);
+  document.body.classList.toggle("tv", ON_TV);
+  if (ON_TV) setupTvNav();
   let saved = "";
   if (app.data.personal) { try { saved = localStorage.getItem(SCOPE_KEY) || ""; } catch { /* niente */ } }
   setupScope();
