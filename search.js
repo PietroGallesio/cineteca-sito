@@ -7,12 +7,12 @@ const ARTICLES = new Set(["il", "lo", "la", "i", "gli", "le", "l", "un", "uno", 
 const ROMAN = { ii: "2", iii: "3", iv: "4", v: "5", vi: "6", vii: "7", viii: "8", ix: "9", x: "10" };
 
 // Stesse regole di normalize_title (Python) + numeri romani II–X → arabi.
-export function normalize(s) {
+export function normalize(s, roman = true) {
   let t = String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
   t = t.replace(/&/g, " e ").replace(/[^a-z0-9]+/g, " ").trim();
   let words = t ? t.split(" ") : [];
   if (words.length > 1 && ARTICLES.has(words[0])) words = words.slice(1);
-  return words.map((w) => ROMAN[w] || w).join(" ");
+  return roman ? words.map((w) => ROMAN[w] || w).join(" ") : words.join(" ");
 }
 
 // [campo, peso, etichetta del motivo (null = "titolo")]
@@ -84,6 +84,8 @@ function dice(a, b) {
 function quality(q, t, allowPrefix) {
   if (q.w === t.w) return 1;
   if (allowPrefix && t.w.startsWith(q.w)) return 0.8;
+  // "vi" mentre si scrive può essere l'inizio di "vita", non solo il numero romano 6
+  if (allowPrefix && q.typed && t.w.startsWith(q.typed)) return 0.8;
   if (!q.tri || !t.tri || Math.abs(q.w.length - t.w.length) > 2) return 0;
   const max = q.w.length <= 5 ? 1 : 2;
   if (editDistance(q.w, t.w, max) <= max) return 0.6;
@@ -97,6 +99,9 @@ export function search(index, query, limit = 50) {
   const phrase = normalize(query);
   if (!phrase) return [];
   const qs = phrase.split(" ").map(tokenInfo);
+  const typed = normalize(query, false).split(" ").pop();
+  const last = qs[qs.length - 1];
+  if (typed && typed !== last.w) last.typed = typed;
   const results = [];
   for (const e of index.entries) {
     let total = 0;
