@@ -14,7 +14,7 @@ const language = (c) => { try { return languageNames?.of(c) || c; } catch { retu
 
 export const FACET_LABELS = {
   kind: "Tipo", raccolta: "Raccolta", section: "Sezione", genre: "Genere", mood: "Mood", impegno: "Impegno", decade: "Decennio",
-  country: "Paese", language: "Lingua originale", director: "Regia", score: "Voto", importance: "Importanza",
+  country: "Paese", language: "Lingua originale", director: "Regia", actor: "Interpreti", score: "Voto", importance: "Importanza",
   runtime: "Durata", disk: "Disco", sub_ita: "Sottotitoli",
 };
 const IMPORTANCE = { 3: "Pietra miliare", 2: "Importante", 1: "Notevole" };
@@ -165,10 +165,26 @@ export function catalogView(list, reasons, counts, ctx) {
     </section></div>`;
 }
 
+// ---------- registi e attori ----------
+const PEOPLE = {
+  registi: { h1: "Registi", param: "regista", lede: "Chi firma più titoli della collezione (per le serie, chi le ha ideate). Scegli un nome per vederne i film." },
+  attori: { h1: "Attori e attrici", param: "attore", lede: "Gli interpreti che ritornano più spesso, con almeno tre titoli. Scegli un nome per vederne i film." },
+};
+
+export function peopleView(kind, people, ctx) {
+  const k = PEOPLE[kind];
+  if (!people.length) return `<div class="page"><h1>${k.h1}</h1><div class="empty"><p>Nessun nome compare abbastanza spesso${ctx && ctx.scoped ? " sul disco scelto" : ""}.</p></div></div>`;
+  const items = people.map((p) => `<li><a class="person" href="#/catalogo?${k.param}=${encodeURIComponent(p.name)}&ordina=anno">
+      <div class="strip">${p.titles.slice(0, 4).map((t) => poster(t, "w185")).join("")}</div>
+      <h2>${esc(p.name)}</h2><p class="quiet">${p.titles.length} titoli</p></a></li>`).join("");
+  return `<div class="page"><h1>${k.h1}</h1><p class="lede">${k.lede}</p><ul class="people">${items}</ul></div>`;
+}
+
 // ---------- scheda ----------
 function credits(t) {
   const link = (field, name) => field === "directors" || field === "creators"
     ? `<a href="#/catalogo?regista=${encodeURIComponent(name)}">${esc(name)}</a>`
+    : field === "cast" ? `<a href="#/catalogo?attore=${encodeURIComponent(name)}">${esc(name)}</a>`
     : `<a href="#/catalogo?q=${encodeURIComponent(name)}">${esc(name)}</a>`;
   const rows = [["directors", "Regia"], ["creators", "Ideata da"], ["writers", "Sceneggiatura"], ["photography", "Fotografia"],
     ["music", "Musiche"], ["editors", "Montaggio"], ["cast", "Interpreti"]]

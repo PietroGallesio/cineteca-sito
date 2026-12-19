@@ -237,3 +237,12 @@ body.tv .grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); ga
 .episodes .season { margin: .8rem 0 .4rem; font: 600 .95rem var(--cond); color: var(--muted); }
 .episodes .eps { display: flex; flex-wrap: wrap; gap: .45rem; }
 .episodes .eps .btn { min-width: 4.2rem; padding: .35rem .6rem; }
+
+/* ---------- registi e attori ---------- */
+.people { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 1.6rem 1.2rem; }
+.person { display: block; text-decoration: none; }
+.person .strip { grid-template-columns: repeat(4, 1fr); }
+.person h2 { font-size: 1.15rem; margin: .55rem 0 .1rem; }
+.person p { margin: 0; }
+.person:hover h2 { color: var(--lamp); }
+body.tv .person:focus { outline-offset: 6px; }

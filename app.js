@@ -34,6 +34,7 @@ export const FACETS = [
   ["country", "paese", (t) => arr(t.countries)],
   ["language", "lingua", (t) => arr(t.language)],
   ["director", "regista", (t) => uniq([...arr(t.directors), ...arr(t.creators)])],
+  ["actor", "attore", (t) => uniq(arr(t.cast))],
   ["score", "voto", (t) => [band(t.score)]],
   ["importance", "importanza", (t) => (t.importance > 0 ? [String(t.importance)] : [])],
   ["runtime", "durata", (t) => arr(runtimeBand(t.runtime))],
@@ -42,6 +43,19 @@ export const FACETS = [
 ];
 const FACET_BY_KEY = Object.fromEntries(FACETS.map((f) => [f[0], f]));
 const FACET_BY_PARAM = Object.fromEntries(FACETS.map((f) => [f[1], f]));
+
+// Registi (con chi ha ideato una serie) o interpreti, dal più presente; a pari merito in ordine alfabetico.
+export function rankPeople(titles, field, min = 2) {
+  const pick = field === "directors" ? (t) => uniq([...arr(t.directors), ...arr(t.creators)]) : (t) => uniq(arr(t[field]));
+  const by = new Map();
+  for (const t of titles) for (const name of pick(t)) {
+    if (!by.has(name)) by.set(name, []);
+    by.get(name).push(t);
+  }
+  return [...by].filter(([, ts]) => ts.length >= min)
+    .map(([name, ts]) => ({ name, titles: ts.sort((a, b) => (b.score ?? -1) - (a.score ?? -1)) }))
+    .sort((a, b) => b.titles.length - a.titles.length || a.name.localeCompare(b.name, "it"));
+}
 
 // Menu del disco (solo versione personale): null = tutti i dischi, altrimenti l'elenco dei dischi ammessi.
 export function scopeTitles(titles, disks) {
@@ -70,7 +84,7 @@ export function facetCounts(titles, filters) {
 }
 
 // ---------- stato nell'URL ----------
-const VIEWS = ["catalogo", "percorsi", "percorso", "titolo", "valore", "altro"];
+const VIEWS = ["catalogo", "percorsi", "percorso", "titolo", "valore", "altro", "registi", "attori"];
 const encId = (s) => encodeURIComponent(s).replace(/%3A/gi, ":");
 
 // Un link copiato male (es. «%» da solo) non deve lasciare la pagina bianca: si tiene il testo com'è.
@@ -100,7 +114,7 @@ export function parseState(hash) {
 export function stateToHash(s) {
   if (s.view === "titolo" || s.view === "percorso") return `#/${s.view}/${encId(s.id || "")}`;
   if (s.view === "valore") return "#/valore" + (s.threshold != null ? `?soglia=${s.threshold}` : "");
-  if (s.view === "percorsi" || s.view === "altro") return `#/${s.view}`;
+  if (["percorsi", "altro", "registi", "attori"].includes(s.view)) return `#/${s.view}`;
   const parts = [];
   if (s.q) parts.push("q=" + encodeURIComponent(s.q));
   for (const [key, param] of FACETS) {
@@ -214,6 +228,8 @@ function render() {
   } else if (state.view === "percorsi") html = V.pathsView(ctx);
   else if (state.view === "percorso") html = V.pathView(data.paths.find((p) => p.id === state.id), ctx);
   else if (state.view === "valore" && data.personal) html = V.limitedView(ctx, limitedValue);
+  else if (state.view === "registi") html = V.peopleView("registi", rankPeople(app.titles, "directors", 2), ctx);
+  else if (state.view === "attori") html = V.peopleView("attori", rankPeople(app.titles, "cast", 3), ctx);
   else if (state.view === "altro" && data.personal) html = V.otherView(data.titles.filter((t) => (t.kind === "extra" || t.kind === "altro") && inScope(t)));
   else {
     const { list, reasons } = currentResults();
