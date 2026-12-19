@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-17T16:53:36+00:00",
+ "generated": "2026-12-19T18:04:44+00:00",
  "paths": [
   {
    "id": "inizio-pietre-miliari",
@@ -102,6 +102,10 @@
     {
      "ref": "movie:927547",
      "why": "Mumbai di notte, tre donne e una luce che non si spegne."
+    },
+    {
+     "ref": "movie:940009",
+     "why": "Brad Bird torna all'animazione: un noir a fumetti in una città-futuro del 1939."
     }
    ]
   },
@@ -11397,6 +11401,108 @@
     {
      "disk": "Film 2TB",
      "category": "COMEDY FAMILY"
+    }
+   ]
+  },
+  {
+   "ref": "movie:49014",
+   "media": "movie",
+   "title": "Cosmopolis",
+   "original_title": "Cosmopolis",
+   "alt_titles": [
+    "夢遊大都會",
+    "堕乐迷城",
+    "코스모폴리스"
+   ],
+   "year": 2012,
+   "runtime": 105,
+   "countries": [
+    "CA",
+    "FR"
+   ],
+   "language": "en",
+   "genres": [
+    "Dramma"
+   ],
+   "keywords": [
+    "homeless person",
+    "bookshop",
+    "based on novel or book",
+    "bodyguard",
+    "paparazzi",
+    "limousine",
+    "anarchist",
+    "murder",
+    "billionaire",
+    "limousine driver",
+    "squatting",
+    "barber",
+    "voice recognition",
+    "deformity"
+   ],
+   "overview": "E' la storia di un giovane manager multimiliardario, Eric Packer, che attraversa New York nella sua limousine, deciso ad andare nel suo vecchio quartiere per farsi tagliare i capelli. Nella sua auto superaccessoriata e computerizzata in costante contatto coi mercati azionari, l'uomo fa riunioni di affari, si sottopone ad approfondite visite mediche, ecc., costantemente protetto da guardie del corpo che sanno che uno stalker potrebbe ucciderlo. Packer entra ed esce dalla limousine per fare sesso con le sue amanti nei vari alberghi della città, e incontra in strane circostanze l'ereditiera che ha da poco sposato e i cui miliardi sta giocando e perdendo in borsa.",
+   "overview_lang": "it",
+   "poster": "/aBKCoQSFStr0FGrEGVwlYXGOci4.jpg",
+   "imdb_id": "tt1480656",
+   "directors": [
+    "David Cronenberg"
+   ],
+   "writers": [
+    "Don DeLillo",
+    "David Cronenberg"
+   ],
+   "photography": [
+    "Peter Suschitzky"
+   ],
+   "music": [
+    "Howard Shore"
+   ],
+   "editors": [
+    "Ronald Sanders"
+   ],
+   "cast": [
+    "Robert Pattinson",
+    "Juliette Binoche",
+    "Sarah Gadon",
+    "Mathieu Amalric",
+    "Jay Baruchel"
+   ],
+   "creators": [],
+   "seasons": null,
+   "years_aired": null,
+   "ratings": {
+    "metascore": 58,
+    "imdb": 5.1,
+    "imdb_votes": 52538,
+    "rt": 67
+   },
+   "awards": {
+    "won": [],
+    "nominated": [],
+    "movements": []
+   },
+   "id": "movie:49014",
+   "kind": "film",
+   "verified": true,
+   "edition": [],
+   "score": 57,
+   "importance": 0,
+   "moods": [
+    "cerebrale",
+    "cupo",
+    "visionario"
+   ],
+   "impegno": "impegnativo",
+   "cult": false,
+   "autore": true,
+   "section": "Dramma e sentimenti",
+   "synopsis": "E' la storia di un giovane manager multimiliardario, Eric Packer, che attraversa New York nella sua limousine, deciso ad andare nel suo vecchio quartiere per farsi tagliare i capelli.",
+   "added": "2026-12-19T13:14:30",
+   "sub_ita": true,
+   "locations": [
+    {
+     "disk": "Orange 1TB",
+     "category": ""
     }
    ]
   },
@@ -34372,6 +34478,99 @@
    ]
   },
   {
+   "ref": "movie:1279493",
+   "media": "movie",
+   "title": "La vendetta perfetta - Bear Country",
+   "original_title": "The Get Out",
+   "alt_titles": [
+    "Bear Country",
+    "El último gran golpe",
+    "Çıkış Yolu"
+   ],
+   "year": 2026,
+   "runtime": 111,
+   "countries": [
+    "US",
+    "AU",
+    "GB"
+   ],
+   "language": "en",
+   "genres": [
+    "Azione",
+    "Thriller"
+   ],
+   "keywords": [
+    "based on novel or book",
+    "drug cartel",
+    "cliché"
+   ],
+   "overview": "Manko Kapac è il proprietario di un nightclub che decide di lasciarsi alle spalle il suo passato pericoloso per godersi la pensione insieme alla donna che ama. Quando due figure armate e mascherate lo rapinano e lui si ritrova stretto nella morsa dei cartelli, si presenta un uomo misterioso interessato ad acquistare il suo club. Con il pericolo che incombe da ogni parte, dovrà districarsi in una rete mortale di inganni, potere e sopravvivenza, dove la fuga potrebbe non essere più un'opzione.",
+   "overview_lang": "it",
+   "poster": "/mhuhAmT1DAzRUU2AyWA2VElIQbj.jpg",
+   "imdb_id": "tt32321803",
+   "directors": [
+    "Derrick Borte"
+   ],
+   "writers": [
+    "Daniel Forte",
+    "Derrick Borte",
+    "Thomas Perry"
+   ],
+   "photography": [
+    "Brendan Galvin"
+   ],
+   "music": [
+    "Bryan Senti"
+   ],
+   "editors": [
+    "Mark Warner"
+   ],
+   "cast": [
+    "Russell Crowe",
+    "Luke Evans",
+    "Teresa Palmer",
+    "Daniel Zovatto",
+    "Josh McConville"
+   ],
+   "creators": [],
+   "seasons": null,
+   "years_aired": null,
+   "ratings": {
+    "metascore": null,
+    "imdb": null,
+    "imdb_votes": null,
+    "rt": 50
+   },
+   "awards": {
+    "won": [],
+    "nominated": [],
+    "movements": []
+   },
+   "id": "movie:1279493",
+   "kind": "film",
+   "verified": true,
+   "edition": [],
+   "score": null,
+   "importance": 0,
+   "moods": [
+    "teso",
+    "adrenalinico"
+   ],
+   "impegno": "leggero",
+   "cult": false,
+   "autore": false,
+   "section": "Thriller, crimine e mistero",
+   "synopsis": "Manko Kapac è il proprietario di un nightclub che decide di lasciarsi alle spalle il suo passato pericoloso per godersi la pensione insieme alla donna che ama.",
+   "added": "2026-12-13T17:49:27",
+   "sub_ita": true,
+   "locations": [
+    {
+     "disk": "Orange 1TB",
+     "category": ""
+    }
+   ]
+  },
+  {
    "ref": "movie:1397375",
    "media": "movie",
    "title": "La vita va così",
@@ -42952,6 +43151,110 @@
    ]
   },
   {
+   "ref": "movie:1433367",
+   "media": "movie",
+   "title": "One Night Only - Quando tutto è possibile",
+   "original_title": "One Night Only",
+   "alt_titles": [
+    "Na jednu noc",
+    "Solo por una noche",
+    "Sadece Bir Gece",
+    "คืนเดียวเสียวรัก",
+    "只有一晚",
+    "Yalnız Bir Gecə",
+    "Una noche al año",
+    "فقط یک شب",
+    "원나잇 온리"
+   ],
+   "year": 2026,
+   "runtime": 102,
+   "countries": [
+    "US"
+   ],
+   "language": "en",
+   "genres": [
+    "Romance",
+    "Commedia"
+   ],
+   "keywords": [
+    "new york city",
+    "romcom",
+    "meet cute",
+    "searching for love",
+    "single man",
+    "single woman",
+    "strangers",
+    "cheerful",
+    "enthusiastic"
+   ],
+   "overview": "Allie e Owen, due sconosciuti affamati d'amore si incontrano in una New York leggermente romanzata nell'unica notte dell'anno in cui ai single è permesso fare sesso. Owen, appena lasciato, e Allie, romantica e piena di speranze, potrebbero essere gli unici due single in città alla ricerca di qualcosa di più di un semplice incontro occasionale. Entrambi sentono una scintilla quando si incontrano, ma una serie di passi falsi e di vicissitudini complicano la loro serata, tenendoli separati. Mentre corrono l’uno verso l’altra e poi si allontanano attraverso la città, potrebbero scoprire che l’unica cosa che desiderano di più è più vicina di quanto pensino.",
+   "overview_lang": "it",
+   "poster": "/gSWPoxU6e0C4tAQNq5a5zjNGmuN.jpg",
+   "imdb_id": "tt37853455",
+   "directors": [
+    "Will Gluck"
+   ],
+   "writers": [
+    "Travis Braun"
+   ],
+   "photography": [
+    "Yaron Orbach"
+   ],
+   "music": [
+    "Este Haim",
+    "Christopher Stracey"
+   ],
+   "editors": [
+    "Tia Nolan",
+    "Robert Nassau"
+   ],
+   "cast": [
+    "Monica Barbaro",
+    "Callum Turner",
+    "Maya Hawke",
+    "King Princess",
+    "Molly Ringwald"
+   ],
+   "creators": [],
+   "seasons": null,
+   "years_aired": null,
+   "ratings": {
+    "metascore": 42,
+    "imdb": 6.0,
+    "imdb_votes": 18436,
+    "rt": 44
+   },
+   "awards": {
+    "won": [],
+    "nominated": [],
+    "movements": []
+   },
+   "id": "movie:1433367",
+   "kind": "film",
+   "verified": true,
+   "edition": [],
+   "score": 49,
+   "importance": 0,
+   "moods": [
+    "romantico",
+    "divertente",
+    "leggero"
+   ],
+   "impegno": "leggero",
+   "cult": false,
+   "autore": false,
+   "section": "Commedia",
+   "synopsis": "Allie e Owen, due sconosciuti affamati d'amore si incontrano in una New York leggermente romanzata nell'unica notte dell'anno in cui ai single è permesso fare sesso.",
+   "added": "2026-12-13T17:57:12",
+   "sub_ita": false,
+   "locations": [
+    {
+     "disk": "Orange 1TB",
+     "category": ""
+    }
+   ]
+  },
+  {
    "ref": "movie:574321",
    "media": "movie",
    "title": "Only the Animals - Storie di spiriti amanti",
@@ -46310,6 +46613,134 @@
     {
      "disk": "Film 2TB",
      "category": "DRAMA - MYSTERY - Action"
+    }
+   ]
+  },
+  {
+   "ref": "movie:940009",
+   "media": "movie",
+   "title": "Ray Gunn",
+   "original_title": "Ray Gunn",
+   "alt_titles": [
+    "レイ・ガン",
+    "Рей Ганн",
+    "레이 건",
+    "Рей Гън",
+    "雷·古恩",
+    "راي غان",
+    "ری گان",
+    "ריי גאן",
+    "रे गन",
+    "เรย์ กันน์"
+   ],
+   "year": 2026,
+   "runtime": 120,
+   "countries": [
+    "US",
+    "ES"
+   ],
+   "language": "en",
+   "genres": [
+    "Animazione",
+    "Fantascienza",
+    "Crime",
+    "Mistero"
+   ],
+   "keywords": [
+    "infidelity",
+    "flying car",
+    "laser gun",
+    "pop star",
+    "photographer",
+    "detective",
+    "dystopia",
+    "hologram",
+    "whiskey",
+    "alien",
+    "caper",
+    "alternate history",
+    "robot",
+    "private detective",
+    "adult animation",
+    "private eye",
+    "fictional language",
+    "ray gun",
+    "murder mystery",
+    "neo-noir",
+    "jetpack",
+    "futuristic city",
+    "retrofuturism",
+    "future noir",
+    "popstar",
+    "aliens",
+    "plot twist",
+    "3d animation",
+    "robots"
+   ],
+   "overview": "A Metropia, una gigantesca città in un futuro alternativo vista dal 1939, l'investigatore privato Raymond Gunn viene coinvolto in un caso che coinvolge alieni, omicidio e una star multimediale di nome Venus Nova.",
+   "overview_lang": "it",
+   "poster": "/lgnUZXIbGUfqC3CYglLNWpOM3nh.jpg",
+   "imdb_id": "tt18270542",
+   "directors": [
+    "Brad Bird"
+   ],
+   "writers": [
+    "Brad Bird",
+    "Matthew Robbins"
+   ],
+   "photography": [
+    "Erik Smitt"
+   ],
+   "music": [
+    "Michael Giacchino"
+   ],
+   "editors": [
+    "Darren T. Holmes",
+    "Karl Armstrong"
+   ],
+   "cast": [
+    "Sam Rockwell",
+    "Scarlett Johansson",
+    "Tom Waits",
+    "Bobby Cannavale",
+    "Alan Tudyk"
+   ],
+   "creators": [],
+   "seasons": null,
+   "years_aired": null,
+   "ratings": {
+    "metascore": 72,
+    "imdb": 7.5,
+    "imdb_votes": 3300,
+    "rt": 90
+   },
+   "awards": {
+    "won": [],
+    "nominated": [],
+    "movements": []
+   },
+   "id": "movie:940009",
+   "kind": "film",
+   "verified": true,
+   "edition": [],
+   "score": 76,
+   "importance": 0,
+   "moods": [
+    "visionario",
+    "ironico",
+    "nostalgico"
+   ],
+   "impegno": "medio",
+   "cult": false,
+   "autore": false,
+   "section": "Animazione",
+   "synopsis": "A Metropia, una gigantesca città in un futuro alternativo vista dal 1939, l'investigatore privato Raymond Gunn viene coinvolto in un caso che coinvolge alieni, omicidio e una star multimediale di nome Venus Nova.",
+   "added": "2026-12-19T13:13:35",
+   "sub_ita": true,
+   "locations": [
+    {
+     "disk": "Orange 1TB",
+     "category": ""
     }
    ]
   },
