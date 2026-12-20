@@ -333,3 +333,50 @@ nav a[hidden] { display: none; }
 }
 @media (max-width: 480px) { .next { grid-template-columns: 2.4rem minmax(0, 1fr); } .next-art { display: none; } }
 a.btn { text-decoration: none; display: inline-block; }
+
+/* ---------- in arrivo: un calendario delle uscite, la data in margine come in un programma di sala ---------- */
+.up-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; margin-bottom: 1rem; }
+.up-head .lede { margin: .3rem 0 0; }
+.up-head .btn.on { background: transparent; }
+.up-period { margin-top: 2.4rem; }
+.up-period h2 { font: 700 1.6rem/1 var(--cond); margin: 0; padding-bottom: .6rem; border-bottom: 2px solid var(--lamp); }
+.up-list { list-style: none; padding: 0; margin: 0; }
+.up { display: grid; grid-template-columns: 4.2rem 92px minmax(0, 1fr); gap: 0 1.5rem; align-items: start;
+  padding: 1.3rem 0; border-bottom: 1px solid var(--line); }
+.up-date { display: grid; justify-items: center; line-height: 1; padding-top: .15rem; font-family: var(--cond); }
+.up-date .wd { font-size: .9rem; color: var(--muted); }
+.up-date .dd { font-size: 2.6rem; font-weight: 700; font-variant-numeric: tabular-nums; margin: .15rem 0; }
+.up-date .mm { font-size: .9rem; color: var(--lamp); font-weight: 600; }
+.up-art { display: block; }
+.up-body h3 { font: 700 1.45rem/1.1 var(--cond); margin: 0; }
+.up-body .orig { margin: .15rem 0 0; color: var(--muted); font-style: italic; }
+.up-meta { margin: .45rem 0 0; display: flex; flex-wrap: wrap; gap: .25rem 1rem; color: var(--muted); font-size: .95rem; }
+.up-kind { font: 600 .95rem var(--cond); }
+.up-kind.cin { color: var(--paper); }
+.up-kind.st { color: var(--lamp); }
+.up-cast { margin: .3rem 0 0; color: var(--muted); font-size: .95rem; }
+.up-plot { margin: .6rem 0 0; max-width: 66ch; line-height: 1.55;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.up-why { margin: .6rem 0 0; font-size: .95rem; }
+.up-why .badge { display: inline-block; padding: .05rem .5rem; border-radius: 1rem; background: var(--lamp); color: var(--deep);
+  font: 700 .82rem/1.4 var(--cond); margin-right: .3rem; }
+.up-act { margin: .8rem 0 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.up-act .btn { font-size: .88rem; padding: .35rem .85rem; }
+.btn small { font-weight: 500; opacity: .8; }
+.upcoming .find-msg:empty { display: none; }
+
+/* il lettore dei trailer sul Mac */
+dialog.trailer { width: min(1100px, 94vw); padding: 0; border: 1px solid var(--line); border-radius: var(--r);
+  background: var(--deep); color: var(--paper); }
+dialog.trailer::backdrop { background: rgba(10, 12, 20, .82); }
+.trailer-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem .6rem .6rem 1rem; }
+.trailer-bar h2 { font: 700 1.2rem var(--cond); margin: 0; }
+.trailer .frame { aspect-ratio: 16 / 9; background: #000; }
+.trailer iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+@media (max-width: 760px) {
+  .up { grid-template-columns: 3.2rem 64px minmax(0, 1fr); gap: 0 .9rem; }
+  .up-date .dd { font-size: 2rem; }
+  .up-body h3 { font-size: 1.2rem; }
+}
+@media (max-width: 480px) { .up { grid-template-columns: 3rem minmax(0, 1fr); } .up-art { display: none; } }

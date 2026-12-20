@@ -23,6 +23,7 @@
       <a href="#/registi" data-nav="registi">Registi</a>
       <a href="#/attori" data-nav="attori">Attori</a>
       <a href="#/suggerimenti" data-nav="suggerimenti" hidden>Suggerimenti</a>
+      <a href="#/in-arrivo" data-nav="in-arrivo" hidden>In arrivo</a>
       <a href="#/streaming" data-nav="streaming" hidden>Streaming</a>
       <a href="#/valore" data-nav="valore" class="only-personal">Valore limitato</a>
       <a href="#/altro" data-nav="altro" class="only-personal">Altro</a>
@@ -41,5 +42,9 @@
   <p>Questo prodotto usa l'API di TMDB ma non è approvato né certificato da TMDB. Voti da Metacritic, IMDb e Rotten Tomatoes tramite OMDb; premi da Wikidata.</p>
 </footer>
 <script type="module" src="app.js"></script>
+<dialog id="trailer" class="trailer" aria-labelledby="trailer-title">
+  <div class="trailer-bar"><h2 id="trailer-title">Trailer</h2><button type="button" class="btn ghost" data-close>Chiudi</button></div>
+  <div class="frame"></div>
+</dialog>
 </body>
 </html>

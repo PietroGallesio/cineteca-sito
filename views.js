@@ -255,6 +255,90 @@ export function suggestionsView(st, byId, rIds = null) {
     <section><h2>Serie</h2>${list(sg.series)}</section></div>`;
 }
 
+// ---------- in arrivo: le uscite italiane dei prossimi mesi (solo versione personale) ----------
+const MONTHS = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+const WEEKDAYS = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
+const TMDB_PAGE = (id) => `https://www.themoviedb.org/${id.split(":")[0]}/${id.split(":")[1]}?language=it`;
+const day = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const shift = (d, n) => isoDay(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
+export const todayIso = () => isoDay(new Date());
+
+// Le settimane vanno da lunedì a domenica; oltre la prossima settimana si raggruppa per mese.
+export function releasePeriods(films, today) {
+  const t = day(today);
+  const monday = (t.getDay() + 6) % 7;
+  const endWeek = shift(t, 6 - monday), endNext = shift(t, 13 - monday), recent = shift(t, -14);
+  const groups = new Map();
+  for (const f of [...films].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))) {
+    let label;
+    if (f.date < today) {
+      if (f.date < recent) continue;
+      label = "Appena usciti";
+    } else if (f.date <= endWeek) label = "Questa settimana";
+    else if (f.date <= endNext) label = "La prossima settimana";
+    else if (f.date.slice(0, 7) === today.slice(0, 7)) label = `Entro fine ${MONTHS[t.getMonth()]}`;
+    else {
+      const d = day(f.date);
+      const m = MONTHS[d.getMonth()];
+      label = m[0].toUpperCase() + m.slice(1) + (d.getFullYear() !== t.getFullYear() ? ` ${d.getFullYear()}` : "");
+    }
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push(f);
+  }
+  return [...groups].map(([label, list]) => ({ label, films: list }));
+}
+
+export function trailerButton(f) {
+  if (!f.trailer?.key) return "";
+  const lang = f.trailer.lang === "it" ? "" : f.trailer.lang === "en" ? " <small>in inglese</small>" : " <small>in originale</small>";
+  return `<button type="button" class="btn lamp" data-act="trailer" data-key="${esc(f.trailer.key)}" data-title="${esc(f.title)}">Guarda il trailer${lang}</button>`;
+}
+
+function releaseText(f) {
+  const d = day(f.date);
+  return `${f.kind === "streaming" ? "In streaming" : "Al cinema"} dal ${d.getDate()} ${MONTHS[d.getMonth()]}${f.note ? ` (${f.note})` : ""}`;
+}
+
+function upcomingItem(f, ctx) {
+  const d = day(f.date);
+  const kind = f.kind === "streaming" ? "In streaming" : "Al cinema";
+  return `<li class="up${f.for_you ? " for-you" : ""}">
+    <time class="up-date" datetime="${esc(f.date)}"><span class="wd">${WEEKDAYS[d.getDay()]}</span><span class="dd">${d.getDate()}</span><span class="mm">${MONTHS[d.getMonth()].slice(0, 3)}</span></time>
+    <span class="up-art" aria-hidden="true">${poster(f, "w185")}</span>
+    <div class="up-body">
+      <h3>${esc(f.title)}</h3>
+      ${f.original_title && f.original_title !== f.title ? `<p class="orig">${esc(f.original_title)}</p>` : ""}
+      <p class="up-meta"><span class="up-kind ${f.kind === "streaming" ? "st" : "cin"}">${kind}${f.note ? ` · ${esc(f.note)}` : ""}</span>
+        ${arr(f.directors).length ? `<span>regia di ${arr(f.directors).slice(0, 2).map(esc).join(", ")}</span>` : ""}
+        ${f.runtime ? `<span>${esc(runtimeText(f.runtime))}</span>` : ""}
+        ${arr(f.genres).length ? `<span>${arr(f.genres).slice(0, 3).map(esc).join(", ")}</span>` : ""}</p>
+      ${arr(f.cast).length ? `<p class="up-cast">Con ${arr(f.cast).slice(0, 4).map(esc).join(", ")}</p>` : ""}
+      ${f.overview ? `<p class="up-plot">${esc(f.overview)}</p>` : ""}
+      ${f.for_you ? `<p class="up-why"><span class="badge">Per te</span>${arr(f.reasons).length ? ` ${arr(f.reasons).map(esc).join(" · ")}` : " Vicino ai generi e ai temi della tua collezione"}</p>` : ""}
+      <p class="up-act">${trailerButton(f)}${rassegnaButton(f.id, ctx.rassegna)}
+        <a class="btn ghost only-mac" href="${TMDB_PAGE(f.id)}" target="_blank" rel="noopener">Scheda su TMDB</a></p>
+      <p class="find-msg" role="status" aria-live="polite"></p>
+    </div></li>`;
+}
+
+export function upcomingView(st, ctx = {}, { today = todayIso(), mine = false } = {}) {
+  const up = st?.upcoming || {};
+  const every = arr(up.films);
+  const periods = releasePeriods(mine ? every.filter((f) => f.for_you) : every, today);
+  const n = releasePeriods(every.filter((f) => f.for_you), today).reduce((k, p) => k + p.films.length, 0);
+  const updated = up.updated ? `, aggiornate al ${day(up.updated).getDate()} ${MONTHS[day(up.updated).getMonth()]}` : "";
+  const head = `<header class="up-head"><div><h1>In arrivo</h1>
+      <p class="lede">Le uscite italiane dei prossimi mesi, al cinema e in streaming${updated}.</p></div>
+      <button type="button" class="btn ${mine ? "lamp on" : "ghost"}" data-act="mine" aria-pressed="${mine}">Solo per te · ${n}</button></header>`;
+  if (!periods.length) {
+    return `<div class="page upcoming">${head}<div class="empty"><p>Nessuna uscita ${mine ? "vicina ai tuoi gusti " : ""}nei prossimi mesi.</p>
+      <p>L'elenco si aggiorna da solo una volta alla settimana, con l'app Cineteca aperta sul Mac.</p></div></div>`;
+  }
+  return `<div class="page upcoming">${head}${periods.map((p) => `<section class="up-period"><h2>${esc(p.label)}</h2>
+    <ol class="up-list">${p.films.map((f) => upcomingItem(f, ctx)).join("")}</ol></section>`).join("")}</div>`;
+}
+
 // ---------- rassegna (solo versione personale, salvata sul Mac) ----------
 export function rassegnaButton(id, items) {
   if (!Array.isArray(items)) return "";
@@ -266,11 +350,18 @@ function rassegnaEntry(it, ctx) {
   const t = ctx.byId.get(it.id);
   if (t) return { own: true, t };
   const f = ctx.data.streaming?.films?.[it.id];
-  return f ? { own: false, t: { id: it.id, ...f } } : null;
+  if (f) return { own: false, t: { id: it.id, ...f } };
+  const u = arr(ctx.data.streaming?.upcoming?.films).find((x) => x.id === it.id);
+  return u ? { own: false, up: true, t: u } : null;
 }
+
+// Dove porta il titolo: la scheda in Cineteca, la pagina TMDB del film in arrivo, o dove guardarlo in streaming.
+const entryHref = (e) => (e.own ? titleHref(e.t) : e.up ? TMDB_PAGE(e.t.id) : TMDB_WATCH(e.t.id));
+const entryTarget = (e) => (e.own ? "" : ' target="_blank" rel="noopener"');
 
 function rassegnaWatch(e) {
   const { t } = e;
+  if (e.up) return trailerButton(t);
   if (!e.own) {
     return `<a class="btn lamp" href="${TMDB_WATCH(t.id)}" target="_blank" rel="noopener" data-act="app" data-apps="${esc(t.services.join("|"))}">Su ${esc(t.services[0])}</a>`;
   }
@@ -284,6 +375,7 @@ function rassegnaWatch(e) {
 
 function rassegnaMeta(e) {
   const { t } = e;
+  if (e.up) return [releaseText(t), director(t)].filter(Boolean).map((b) => `<span>${esc(b)}</span>`).join("");
   const bits = [t.year, e.own ? director(t) : t.services.join(", "), e.own ? runtimeText(t.runtime) : (t.kind === "series" ? "serie" : "")];
   return bits.filter(Boolean).map((b) => `<span>${esc(b)}</span>`).join("");
 }
@@ -314,7 +406,7 @@ export function rassegnaView(items, ctx) {
     const plot = t.synopsis || t.overview || "";
     return `<section class="next" aria-label="Il prossimo">
       <span class="r-num" aria-hidden="true">1</span>
-      <a class="next-art" href="${head.e.own ? titleHref(t) : TMDB_WATCH(t.id)}"${head.e.own ? "" : ' target="_blank" rel="noopener"'}>${poster(t, "w342")}</a>
+      <a class="next-art" href="${entryHref(head.e)}"${entryTarget(head.e)}>${poster(t, "w342")}</a>
       <div class="next-body"><p class="r-kicker">Il prossimo</p>
         <h2>${esc(t.title)}</h2><p class="r-meta">${rassegnaMeta(head.e)}</p>
         ${plot ? `<p class="r-plot">${esc(plot.length > 320 ? plot.slice(0, 317).replace(/\s+\S*$/, "") + "…" : plot)}</p>` : ""}
@@ -325,14 +417,14 @@ export function rassegnaView(items, ctx) {
   const row = (x, n, last) => {
     const { t } = x.e;
     return `<li class="r-row"><span class="r-num" aria-hidden="true">${n}</span>
-      <a class="r-art" href="${x.e.own ? titleHref(t) : TMDB_WATCH(t.id)}"${x.e.own ? "" : ' target="_blank" rel="noopener"'}>${poster(t, "w185")}</a>
+      <a class="r-art" href="${entryHref(x.e)}"${entryTarget(x.e)}>${poster(t, "w185")}</a>
       <div class="r-body"><h3>${esc(t.title)}</h3><p class="r-meta">${rassegnaMeta(x.e)}</p>
         <p class="r-go">${rassegnaWatch(x.e)}</p><p class="find-msg" role="status" aria-live="polite"></p></div>
       ${rControls(t.id, false, last)}</li>`;
   };
   const list = rest.length ? `<ol class="r-list" start="2">${rest.map((x, i) => row(x, i + 2, i === rest.length - 1)).join("")}</ol>` : "";
   const seen = done.length ? `<section class="r-seen"><h2>Già visti</h2><ul>${done.map((x) => `<li>
-      <a href="${x.e.own ? titleHref(x.e.t) : TMDB_WATCH(x.e.t.id)}">${esc(x.e.t.title)}</a> <span class="quiet">${esc(x.e.t.year ?? "")}</span>
+      <a href="${entryHref(x.e)}"${entryTarget(x.e)}>${esc(x.e.t.title)}</a> <span class="quiet">${esc(x.e.t.year ?? "")}</span>
       <span class="r-ctl"><button type="button" class="btn ghost" data-act="r-visto" data-id="${esc(x.e.t.id)}">Rimetti in programma</button>
       <button type="button" class="btn ghost" data-act="r-togli" data-id="${esc(x.e.t.id)}">Togli</button></span></li>`).join("")}</ul></section>` : "";
   return `<div class="page rassegna"><h1>Rassegna</h1><p class="lede">${sum}</p>${next}${list}${seen}</div>`;

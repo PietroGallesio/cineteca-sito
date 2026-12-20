@@ -122,7 +122,7 @@ export function facetCounts(titles, filters) {
 }
 
 // ---------- stato nell'URL ----------
-const VIEWS = ["catalogo", "percorsi", "percorso", "titolo", "valore", "altro", "registi", "attori", "streaming", "suggerimenti", "rassegna"];
+const VIEWS = ["catalogo", "percorsi", "percorso", "titolo", "valore", "altro", "registi", "attori", "streaming", "suggerimenti", "rassegna", "in-arrivo"];
 const encId = (s) => encodeURIComponent(s).replace(/%3A/gi, ":");
 
 // Un link copiato male (es. «%» da solo) non deve lasciare la pagina bianca: si tiene il testo com'è.
@@ -152,7 +152,7 @@ export function parseState(hash) {
 export function stateToHash(s) {
   if (s.view === "titolo" || s.view === "percorso") return `#/${s.view}/${encId(s.id || "")}`;
   if (s.view === "valore") return "#/valore" + (s.threshold != null ? `?soglia=${s.threshold}` : "");
-  if (["percorsi", "altro", "registi", "attori", "streaming", "suggerimenti", "rassegna"].includes(s.view)) return `#/${s.view}`;
+  if (["percorsi", "altro", "registi", "attori", "streaming", "suggerimenti", "rassegna", "in-arrivo"].includes(s.view)) return `#/${s.view}`;
   const parts = [];
   if (s.q) parts.push("q=" + encodeURIComponent(s.q));
   for (const [key, param] of FACETS) {
@@ -270,6 +270,7 @@ function render() {
   else if (state.view === "valore" && data.personal) html = V.limitedView(ctx, limitedValue);
   else if (state.view === "registi") html = V.peopleView("registi", rankPeople(app.titles, "directors", 2), ctx);
   else if (state.view === "attori") html = V.peopleView("attori", rankPeople(app.titles, "cast", 3), ctx);
+  else if (state.view === "in-arrivo" && data.streaming?.upcoming) { html = V.upcomingView(data.streaming, ctx, { mine: app.upMine }); title = "In arrivo · Cineteca"; }
   else if (state.view === "rassegna" && app.rassegna) { html = V.rassegnaView(app.rassegna, ctx); title = "Rassegna · Cineteca"; }
   else if (state.view === "suggerimenti" && data.streaming?.suggestions) html = V.suggestionsView(data.streaming, app.byId, ctx.rassegnaIds);
   else if (state.view === "streaming" && data.streaming) html = V.streamingView(data.streaming, ON_TV ? tvApps() : null);
@@ -350,6 +351,8 @@ function bind() {
     else if (act === "guarda" || act === "tv" || act === "finder") findOnDisk(el);
     else if (act === "play") playOnTv(el);
     else if (act === "app" && ON_TV) { e.preventDefault(); openTvApp(el); }
+    else if (act === "trailer") playTrailer(el);
+    else if (act === "mine") { app.upMine = !app.upMine; app.stay = true; render(); }
     else if (act.startsWith("r-") && app.rassegna) {
       const id = el.dataset.id, r = app.rassegna, it = r.find((x) => x.id === id);
       if (act === "r-toggle" || act === "r-togli") saveRassegna(act === "r-togli" ? r.filter((x) => x.id !== id) : rassegnaToggle(r, id));
@@ -422,6 +425,30 @@ async function playOnTv(btn) {
   }
 }
 
+// Trailer: sul Mac in una finestra sopra la pagina, sul TV nell'app YouTube.
+function playTrailer(el) {
+  const key = el.dataset.key || "";
+  if (!/^[A-Za-z0-9_-]{11}$/.test(key)) return;
+  if (ON_TV) {
+    const say = (text) => { const msg = el.closest("li, .next")?.querySelector(".find-msg"); if (msg) { msg.textContent = text; msg.classList.add("warn"); } };
+    if (typeof globalThis.CinetecaTV.trailer !== "function") return say("Per i trailer serve la nuova versione dell'app Cineteca sul TV.");
+    if (!globalThis.CinetecaTV.trailer(key)) say("YouTube non è installato su questo TV.");
+    return;
+  }
+  const dlg = document.getElementById("trailer");
+  dlg.querySelector("h2").textContent = el.dataset.title || "Trailer";
+  dlg.querySelector(".frame").innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${key}?autoplay=1&rel=0&hl=it" title="Trailer"
+    allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  dlg.showModal();
+}
+
+function bindTrailer() {
+  const dlg = document.getElementById("trailer");
+  if (!dlg) return;
+  dlg.addEventListener("click", (e) => { if (e.target === dlg || e.target.closest("[data-close]")) dlg.close(); });
+  dlg.addEventListener("close", () => { dlg.querySelector(".frame").innerHTML = ""; }); // chiudendo, il video si ferma
+}
+
 function rassegnaCount() {
   const a = document.querySelector('[data-nav="rassegna"]');
   if (!a) return;
@@ -489,6 +516,7 @@ async function init() {
   document.body.classList.toggle("tv", ON_TV);
   document.querySelector('[data-nav="streaming"]')?.toggleAttribute("hidden", !app.data.streaming);
   document.querySelector('[data-nav="suggerimenti"]')?.toggleAttribute("hidden", !app.data.streaming?.suggestions);
+  document.querySelector('[data-nav="in-arrivo"]')?.toggleAttribute("hidden", !app.data.streaming?.upcoming?.films?.length);
   if (ON_TV) setupTvNav();
   let saved = "";
   if (app.data.personal) { try { saved = localStorage.getItem(SCOPE_KEY) || ""; } catch { /* niente */ } }
@@ -496,6 +524,7 @@ async function init() {
   await applyScope(saved, { rerender: false });
   await loadRassegna();
   bind();
+  bindTrailer();
   render();
 }
 
