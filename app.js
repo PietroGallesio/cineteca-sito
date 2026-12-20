@@ -425,14 +425,14 @@ async function playOnTv(btn) {
   }
 }
 
-// Trailer: sul Mac in una finestra sopra la pagina, sul TV nell'app YouTube.
+// Trailer: sul Mac in una finestra sopra la pagina, sul TV a tutto schermo nel lettore dell'app Cineteca.
 function playTrailer(el) {
   const key = el.dataset.key || "";
   if (!/^[A-Za-z0-9_-]{11}$/.test(key)) return;
   if (ON_TV) {
     const say = (text) => { const msg = el.closest("li, .next")?.querySelector(".find-msg"); if (msg) { msg.textContent = text; msg.classList.add("warn"); } };
     if (typeof globalThis.CinetecaTV.trailer !== "function") return say("Per i trailer serve la nuova versione dell'app Cineteca sul TV.");
-    if (!globalThis.CinetecaTV.trailer(key)) say("YouTube non è installato su questo TV.");
+    if (!globalThis.CinetecaTV.trailer(key)) say("Questo trailer non si apre.");
     return;
   }
   const dlg = document.getElementById("trailer");
