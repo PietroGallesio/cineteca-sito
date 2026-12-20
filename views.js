@@ -162,6 +162,7 @@ export function catalogView(list, reasons, counts, ctx) {
       </div>
       <div class="chips">${chips(state)}</div>
       ${body}
+      ${ctx.streaming ? streamingRow(ctx.streaming, ctx.data.streaming) : ""}
     </section></div>`;
 }
 
@@ -171,13 +172,52 @@ const PEOPLE = {
   attori: { h1: "Attori e attrici", param: "attore", lede: "Gli interpreti che ritornano più spesso, con almeno tre titoli. Scegli un nome per vederne i film." },
 };
 
+const streamCount = (ctx, kind, name) => {
+  const n = kind === "registi" ? (ctx?.data?.streaming?.directors?.[name] || []).length : 0;
+  return n ? ` · ${n} in streaming` : "";
+};
+
 export function peopleView(kind, people, ctx) {
   const k = PEOPLE[kind];
   if (!people.length) return `<div class="page"><h1>${k.h1}</h1><div class="empty"><p>Nessun nome compare abbastanza spesso${ctx && ctx.scoped ? " sul disco scelto" : ""}.</p></div></div>`;
   const items = people.map((p) => `<li><a class="person" href="#/catalogo?${k.param}=${encodeURIComponent(p.name)}&ordina=anno">
       <div class="strip">${p.titles.slice(0, 4).map((t) => poster(t, "w185")).join("")}</div>
-      <h2>${esc(p.name)}</h2><p class="quiet">${p.titles.length} titoli</p></a></li>`).join("");
+      <h2>${esc(p.name)}</h2><p class="quiet">${p.titles.length} titoli${streamCount(ctx, kind, p.name)}</p></a></li>`).join("");
   return `<div class="page"><h1>${k.h1}</h1><p class="lede">${k.lede}</p><ul class="people">${items}</ul></div>`;
+}
+
+// ---------- streaming (solo versione personale) ----------
+const TMDB_WATCH = (id) => `https://www.themoviedb.org/movie/${id.split(":")[1]}/watch?locale=IT`;
+
+export function installedServices(st, labels) {
+  const have = new Set((labels || []).map((l) => String(l).toLowerCase()));
+  return (st?.services || []).filter((s) => s.apps.some((a) => have.has(a.toLowerCase())));
+}
+
+function streamCard(f) {
+  const vote = f.vote ? `<span class="score" title="Voto medio su TMDB">${Math.round(f.vote * 10)}</span>` : "";
+  return `<li class="sc"><a href="${TMDB_WATCH(f.id)}" target="_blank" rel="noopener" data-act="app" data-apps="${esc(f.services.join("|"))}">
+    ${poster(f, "w185")}
+    <span class="cap"><span class="ct">${esc(f.title)}</span><span class="cm"><span>${esc(f.year ?? "")}</span>${vote}</span>
+    <span class="svc">${f.services.map(esc).join(" · ")}</span></span></a><p class="find-msg" role="status"></p></li>`;
+}
+
+export function streamingRow(block, st) {
+  return `<section class="streaming"><h2>${esc(block.title)}</h2>
+    <p class="quiet">Non sono sui tuoi dischi. Disponibilità aggiornata al ${esc(new Date(st.updated || Date.now()).toLocaleDateString("it"))}.</p>
+    <ul class="streams">${block.films.map(streamCard).join("")}</ul></section>`;
+}
+
+export function streamingView(st, installed) {
+  const apps = installed ? installedServices(st, installed) : [];
+  const buttons = installed ? `<div class="apps">${apps.length
+    ? apps.map((s) => `<button type="button" class="btn" data-act="app" data-app="${esc(s.name)}">${esc(s.name)}</button>`).join("")
+    : `<p class="quiet">Nessuna delle tue app di streaming risulta installata su questo TV.</p>`}<p class="find-msg" role="status"></p></div>` : "";
+  const rows = Object.entries(st.sections || {}).map(([sec, refs]) =>
+    streamingRow({ title: sec, films: refs.map((id) => ({ id, ...st.films[id] })).filter((f) => f.title).slice(0, 12) }, st)).join("");
+  return `<div class="page"><h1>Streaming</h1>
+    <p class="lede">I film più apprezzati sui tuoi abbonamenti (${esc(st.services.map((s) => s.name).join(", "))}), esclusi quelli che hai già sui dischi.</p>
+    ${buttons}${rows}</div>`;
 }
 
 // ---------- scheda ----------

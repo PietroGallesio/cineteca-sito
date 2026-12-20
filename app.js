@@ -57,6 +57,20 @@ export function rankPeople(titles, field, min = 2) {
     .sort((a, b) => b.titles.length - a.titles.length || a.name.localeCompare(b.name, "it"));
 }
 
+// Film sui tuoi abbonamenti da mostrare sotto il catalogo: quelli del regista scelto, altrimenti della sezione scelta.
+export function streamingFor(st, filters) {
+  if (!st) return null;
+  const one = (k) => ((filters[k] || []).length === 1 ? filters[k][0] : null);
+  const pick = (refs, title) => {
+    const films = (refs || []).map((id) => st.films[id] && { id, ...st.films[id] }).filter(Boolean);
+    return films.length ? { title, films } : null;
+  };
+  const dir = one("director"), sec = one("section");
+  if (dir && st.directors[dir]) return pick(st.directors[dir], `Altri film di ${dir} sui tuoi abbonamenti`);
+  if (sec && st.sections[sec]) return pick(st.sections[sec], `${sec}: i più apprezzati sui tuoi abbonamenti`);
+  return null;
+}
+
 // Menu del disco (solo versione personale): null = tutti i dischi, altrimenti l'elenco dei dischi ammessi.
 export function scopeTitles(titles, disks) {
   return disks ? titles.filter((t) => t.locations.some((l) => disks.includes(l.disk))) : titles.slice();
@@ -84,7 +98,7 @@ export function facetCounts(titles, filters) {
 }
 
 // ---------- stato nell'URL ----------
-const VIEWS = ["catalogo", "percorsi", "percorso", "titolo", "valore", "altro", "registi", "attori"];
+const VIEWS = ["catalogo", "percorsi", "percorso", "titolo", "valore", "altro", "registi", "attori", "streaming"];
 const encId = (s) => encodeURIComponent(s).replace(/%3A/gi, ":");
 
 // Un link copiato male (es. «%» da solo) non deve lasciare la pagina bianca: si tiene il testo com'è.
@@ -114,7 +128,7 @@ export function parseState(hash) {
 export function stateToHash(s) {
   if (s.view === "titolo" || s.view === "percorso") return `#/${s.view}/${encId(s.id || "")}`;
   if (s.view === "valore") return "#/valore" + (s.threshold != null ? `?soglia=${s.threshold}` : "");
-  if (["percorsi", "altro", "registi", "attori"].includes(s.view)) return `#/${s.view}`;
+  if (["percorsi", "altro", "registi", "attori", "streaming"].includes(s.view)) return `#/${s.view}`;
   const parts = [];
   if (s.q) parts.push("q=" + encodeURIComponent(s.q));
   for (const [key, param] of FACETS) {
@@ -211,7 +225,8 @@ function render() {
   const { state, data } = app;
   if (state.view !== "catalogo") document.body.classList.remove("facets-open");
   const root = document.getElementById("app");
-  const ctx = { data, state, byId: app.byId, titles: app.titles, hash: stateToHash, facets: FACETS, inScope, scoped: !!app.disks };
+  const ctx = { data, state, byId: app.byId, titles: app.titles, hash: stateToHash, facets: FACETS, inScope, scoped: !!app.disks,
+    streaming: state.view === "catalogo" ? streamingFor(data.streaming, state.filters) : null };
   document.querySelectorAll("[data-nav]").forEach((a) => {
     const coll = state.view === "catalogo" && (state.filters.raccolta || []).length === 1 ? state.filters.raccolta[0] : null;
     const on = coll ? a.dataset.nav === coll
@@ -230,6 +245,7 @@ function render() {
   else if (state.view === "valore" && data.personal) html = V.limitedView(ctx, limitedValue);
   else if (state.view === "registi") html = V.peopleView("registi", rankPeople(app.titles, "directors", 2), ctx);
   else if (state.view === "attori") html = V.peopleView("attori", rankPeople(app.titles, "cast", 3), ctx);
+  else if (state.view === "streaming" && data.streaming) html = V.streamingView(data.streaming, ON_TV ? tvApps() : null);
   else if (state.view === "altro" && data.personal) html = V.otherView(data.titles.filter((t) => (t.kind === "extra" || t.kind === "altro") && inScope(t)));
   else {
     const { list, reasons } = currentResults();
@@ -306,6 +322,7 @@ function bind() {
     else if (act === "back") { history.length > 1 ? history.back() : go(parseState("")); }
     else if (act === "guarda" || act === "tv" || act === "finder") findOnDisk(el);
     else if (act === "play") playOnTv(el);
+    else if (act === "app" && ON_TV) { e.preventDefault(); openTvApp(el); }
     else if (act === "copy") navigator.clipboard?.writeText(location.href).then(() => { el.textContent = "Link copiato"; });
   });
   document.addEventListener("change", (e) => {
@@ -372,6 +389,22 @@ async function playOnTv(btn) {
   }
 }
 
+// Le app installate sul TV (Prime Video, HBO Max…): le elenca l'app Cineteca del televisore.
+function tvApps() {
+  try { return typeof globalThis.CinetecaTV.apps === "function" ? JSON.parse(globalThis.CinetecaTV.apps()) : []; } catch { return []; }
+}
+
+function openTvApp(el) {
+  const st = app.data.streaming;
+  const names = (el.dataset.apps || el.dataset.app || "").split("|");
+  const installed = V.installedServices(st, tvApps());
+  const service = installed.find((s) => names.includes(s.name));
+  const say = (text) => { const msg = el.closest("li, .apps")?.querySelector(".find-msg"); if (msg) { msg.textContent = text; msg.classList.add("warn"); } };
+  if (typeof globalThis.CinetecaTV.openApp !== "function") return say("Per aprire le app serve la nuova versione dell'app Cineteca sul TV.");
+  if (!service) return say(`${names.join(" o ")}: app non trovata su questo TV.`);
+  if (!globalThis.CinetecaTV.openApp(JSON.stringify(service.apps))) say(`Non riesco ad aprire ${service.name}.`);
+}
+
 async function init() {
   const root = document.getElementById("app");
   try {
@@ -387,6 +420,7 @@ async function init() {
   app.data.titles.forEach((t) => app.byId.set(t.id, t));
   document.body.classList.toggle("personal", !!app.data.personal);
   document.body.classList.toggle("tv", ON_TV);
+  document.querySelector('[data-nav="streaming"]')?.toggleAttribute("hidden", !app.data.streaming);
   if (ON_TV) setupTvNav();
   let saved = "";
   if (app.data.personal) { try { saved = localStorage.getItem(SCOPE_KEY) || ""; } catch { /* niente */ } }

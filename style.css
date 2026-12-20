@@ -246,3 +246,17 @@ body.tv .grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); ga
 .person p { margin: 0; }
 .person:hover h2 { color: var(--lamp); }
 body.tv .person:focus { outline-offset: 6px; }
+
+/* ---------- streaming (versione personale) ---------- */
+.streaming { margin-top: 2.6rem; border-top: 1px solid var(--line); padding-top: 1.2rem; }
+.streaming h2 { font-size: 1.3rem; margin: 0 0 .2rem; }
+.streams { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 1.2rem .9rem; }
+.sc a { display: block; text-decoration: none; }
+.sc .cap { display: block; margin-top: .4rem; }
+.sc .ct { display: block; font-weight: 600; line-height: 1.2; }
+.sc .cm { display: flex; justify-content: space-between; color: var(--muted); font-size: .85rem; }
+.sc .svc { display: block; font-size: .78rem; color: var(--lamp); margin-top: .15rem; }
+.sc .find-msg:empty, .apps .find-msg:empty { display: none; }
+.apps { display: flex; flex-wrap: wrap; gap: .8rem; margin: 1.2rem 0 .5rem; }
+.apps .btn { font-size: 1.05rem; padding: .7rem 1.3rem; }
+nav a[hidden] { display: none; }
