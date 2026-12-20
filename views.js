@@ -187,7 +187,7 @@ export function peopleView(kind, people, ctx) {
 }
 
 // ---------- streaming (solo versione personale) ----------
-const TMDB_WATCH = (id) => `https://www.themoviedb.org/movie/${id.split(":")[1]}/watch?locale=IT`;
+const TMDB_WATCH = (id) => `https://www.themoviedb.org/${id.split(":")[0]}/${id.split(":")[1]}/watch?locale=IT`;
 
 export function installedServices(st, labels) {
   const have = new Set((labels || []).map((l) => String(l).toLowerCase()));
@@ -218,6 +218,40 @@ export function streamingView(st, installed) {
   return `<div class="page"><h1>Streaming</h1>
     <p class="lede">I film più apprezzati sui tuoi abbonamenti (${esc(st.services.map((s) => s.name).join(", "))}), esclusi quelli che hai già sui dischi.</p>
     ${buttons}${rows}</div>`;
+}
+
+// ---------- suggerimenti (solo versione personale) ----------
+function tastes(p) {
+  const line = (label, items, fmt = (x) => x) => (items || []).length
+    ? `<div class="taste"><h3>${label}</h3><p>${items.slice(0, 8).map(([k, n]) => `<span>${esc(fmt(k))} <b>${n}</b></span>`).join("")}</p></div>` : "";
+  return `<section class="tastes"><h2>I tuoi gusti, da ${num(p.size)} titoli</h2>
+    <p class="quiet">Quante volte ritornano nella collezione: da qui nascono i suggerimenti.</p>
+    ${line("Generi", p.genres)}${line("Registi", p.directors)}${line("Interpreti", p.cast)}${line("Paesi", p.countries, country)}</section>`;
+}
+
+function suggestionItem(s, st, byId) {
+  const f = { id: s.id, ...st.films[s.id] };
+  if (!f.title) return "";
+  const sim = (s.similar || []).map((id) => byId.get(id)).filter(Boolean);
+  const vote = f.vote ? `<span class="score" title="Voto medio su TMDB">${Math.round(f.vote * 10)}</span>` : "";
+  return `<li class="sg"><a class="sg-art" href="${TMDB_WATCH(f.id)}" target="_blank" rel="noopener" data-act="app" data-apps="${esc(f.services.join("|"))}">${poster(f, "w185")}</a>
+    <div class="sg-body"><h3><a href="${TMDB_WATCH(f.id)}" target="_blank" rel="noopener" data-act="app" data-apps="${esc(f.services.join("|"))}">${esc(f.title)}</a>
+      <span class="quiet">${esc(f.year ?? "")}</span> ${vote}</h3>
+      <p class="svc">${f.services.map(esc).join(" · ")}</p>
+      <ul class="reasons">${(s.reasons || []).map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
+      ${sim.length ? `<p class="like">Simile a ${sim.map((t) => `<a href="${titleHref(t)}">${esc(t.title)}</a>`).join(", ")}</p>` : ""}
+      <p class="find-msg" role="status"></p></div></li>`;
+}
+
+export function suggestionsView(st, byId) {
+  const sg = st.suggestions;
+  const list = (items) => `<ol class="suggestions">${items.map((s) => suggestionItem(s, st, byId)).join("")}</ol>`;
+  return `<div class="page"><h1>Suggerimenti</h1>
+    <p class="lede">Film e serie dei tuoi abbonamenti che si avvicinano di più a ciò che hai già: stessi registi e interpreti,
+      generi e temi che ritornano spesso nella collezione, e un occhio alla qualità. Prima i più affini.</p>
+    ${tastes(sg.profile)}
+    <section><h2>Film</h2>${list(sg.films)}</section>
+    <section><h2>Serie</h2>${list(sg.series)}</section></div>`;
 }
 
 // ---------- scheda ----------

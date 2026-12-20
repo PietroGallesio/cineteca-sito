@@ -98,7 +98,7 @@ export function facetCounts(titles, filters) {
 }
 
 // ---------- stato nell'URL ----------
-const VIEWS = ["catalogo", "percorsi", "percorso", "titolo", "valore", "altro", "registi", "attori", "streaming"];
+const VIEWS = ["catalogo", "percorsi", "percorso", "titolo", "valore", "altro", "registi", "attori", "streaming", "suggerimenti"];
 const encId = (s) => encodeURIComponent(s).replace(/%3A/gi, ":");
 
 // Un link copiato male (es. «%» da solo) non deve lasciare la pagina bianca: si tiene il testo com'è.
@@ -128,7 +128,7 @@ export function parseState(hash) {
 export function stateToHash(s) {
   if (s.view === "titolo" || s.view === "percorso") return `#/${s.view}/${encId(s.id || "")}`;
   if (s.view === "valore") return "#/valore" + (s.threshold != null ? `?soglia=${s.threshold}` : "");
-  if (["percorsi", "altro", "registi", "attori", "streaming"].includes(s.view)) return `#/${s.view}`;
+  if (["percorsi", "altro", "registi", "attori", "streaming", "suggerimenti"].includes(s.view)) return `#/${s.view}`;
   const parts = [];
   if (s.q) parts.push("q=" + encodeURIComponent(s.q));
   for (const [key, param] of FACETS) {
@@ -245,6 +245,7 @@ function render() {
   else if (state.view === "valore" && data.personal) html = V.limitedView(ctx, limitedValue);
   else if (state.view === "registi") html = V.peopleView("registi", rankPeople(app.titles, "directors", 2), ctx);
   else if (state.view === "attori") html = V.peopleView("attori", rankPeople(app.titles, "cast", 3), ctx);
+  else if (state.view === "suggerimenti" && data.streaming?.suggestions) html = V.suggestionsView(data.streaming, app.byId);
   else if (state.view === "streaming" && data.streaming) html = V.streamingView(data.streaming, ON_TV ? tvApps() : null);
   else if (state.view === "altro" && data.personal) html = V.otherView(data.titles.filter((t) => (t.kind === "extra" || t.kind === "altro") && inScope(t)));
   else {
@@ -421,6 +422,7 @@ async function init() {
   document.body.classList.toggle("personal", !!app.data.personal);
   document.body.classList.toggle("tv", ON_TV);
   document.querySelector('[data-nav="streaming"]')?.toggleAttribute("hidden", !app.data.streaming);
+  document.querySelector('[data-nav="suggerimenti"]')?.toggleAttribute("hidden", !app.data.streaming?.suggestions);
   if (ON_TV) setupTvNav();
   let saved = "";
   if (app.data.personal) { try { saved = localStorage.getItem(SCOPE_KEY) || ""; } catch { /* niente */ } }
