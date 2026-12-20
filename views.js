@@ -81,9 +81,9 @@ export function poster(t, size = "w342") {
 const director = (t) => arr(t.directors).concat(arr(t.creators)).slice(0, 2).join(", ");
 const scoreBadge = (t) => (t.score == null ? "" : `<span class="score" title="Voto Cineteca">${t.score}</span>`);
 
-function card(t, reason) {
+function card(t, reason, marked) {
   return `<a class="card" href="#/titolo/${encodeURIComponent(t.id).replace(/%3A/g, ":")}">
-    ${poster(t)}
+    ${poster(t)}${marked ? `<span class="mark" title="In rassegna" aria-label="In rassegna"></span>` : ""}
     <span class="cap"><span class="ct">${esc(t.title)}</span>
       <span class="cm"><span>${esc(t.year ?? "")}${t.kind === "series" ? " serie" : ""}</span>${scoreBadge(t)}</span>
       ${reason && reason !== "titolo" ? `<span class="why">${esc(reason)}</span>` : ""}</span>
@@ -151,7 +151,7 @@ export function catalogView(list, reasons, counts, ctx) {
   const body = !list.length
     ? `<div class="empty"><p>Nessun titolo corrisponde a questa selezione.</p><p>Togli un filtro o cambia le parole della ricerca.</p>
         <button type="button" class="btn" data-act="clear">Azzera ricerca e filtri</button></div>`
-    : layout === "elenco" ? listTable(list, reasons) : `<div class="grid">${list.map((t) => card(t, reasons.get(t.id))).join("")}</div>`;
+    : layout === "elenco" ? listTable(list, reasons) : `<div class="grid">${list.map((t) => card(t, reasons.get(t.id), ctx.rassegnaIds?.has(t.id))).join("")}</div>`;
   return `<div class="catalog">
     <aside class="facets" aria-label="Filtri"><div class="facets-head"><h2>Filtri</h2>
       <button type="button" class="btn ghost close" data-act="facets">Mostra ${list.length} titoli</button></div>${facetsPanel(counts, ctx)}</aside>
@@ -229,7 +229,7 @@ function tastes(p) {
     ${line("Generi", p.genres)}${line("Registi", p.directors)}${line("Interpreti", p.cast)}${line("Paesi", p.countries, country)}</section>`;
 }
 
-function suggestionItem(s, st, byId) {
+function suggestionItem(s, st, byId, rIds) {
   const f = { id: s.id, ...st.films[s.id] };
   if (!f.title) return "";
   const sim = (s.similar || []).map((id) => byId.get(id)).filter(Boolean);
@@ -240,18 +240,102 @@ function suggestionItem(s, st, byId) {
       <p class="svc">${f.services.map(esc).join(" · ")}</p>
       <ul class="reasons">${(s.reasons || []).map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
       ${sim.length ? `<p class="like">Simile a ${sim.map((t) => `<a href="${titleHref(t)}">${esc(t.title)}</a>`).join(", ")}</p>` : ""}
+      ${rIds ? `<p class="sg-act">${rassegnaButton(f.id, rIds.has(f.id) ? [{ id: f.id, seen: false }] : [])}</p>` : ""}
       <p class="find-msg" role="status"></p></div></li>`;
 }
 
-export function suggestionsView(st, byId) {
+export function suggestionsView(st, byId, rIds = null) {
   const sg = st.suggestions;
-  const list = (items) => `<ol class="suggestions">${items.map((s) => suggestionItem(s, st, byId)).join("")}</ol>`;
+  const list = (items) => `<ol class="suggestions">${items.map((s) => suggestionItem(s, st, byId, rIds)).join("")}</ol>`;
   return `<div class="page"><h1>Suggerimenti</h1>
     <p class="lede">Film e serie dei tuoi abbonamenti che si avvicinano di più a ciò che hai già: stessi registi e interpreti,
       generi e temi che ritornano spesso nella collezione, e un occhio alla qualità. Prima i più affini.</p>
     ${tastes(sg.profile)}
     <section><h2>Film</h2>${list(sg.films)}</section>
     <section><h2>Serie</h2>${list(sg.series)}</section></div>`;
+}
+
+// ---------- rassegna (solo versione personale, salvata sul Mac) ----------
+export function rassegnaButton(id, items) {
+  if (!Array.isArray(items)) return "";
+  const on = items.some((x) => x.id === id && !x.seen);
+  return `<button type="button" class="btn ${on ? "lamp on" : "ghost"} r-btn" data-act="r-toggle" data-id="${esc(id)}" aria-pressed="${on}">${on ? "In rassegna · togli" : "Aggiungi alla rassegna"}</button>`;
+}
+
+function rassegnaEntry(it, ctx) {
+  const t = ctx.byId.get(it.id);
+  if (t) return { own: true, t };
+  const f = ctx.data.streaming?.films?.[it.id];
+  return f ? { own: false, t: { id: it.id, ...f } } : null;
+}
+
+function rassegnaWatch(e) {
+  const { t } = e;
+  if (!e.own) {
+    return `<a class="btn lamp" href="${TMDB_WATCH(t.id)}" target="_blank" rel="noopener" data-act="app" data-apps="${esc(t.services.join("|"))}">Su ${esc(t.services[0])}</a>`;
+  }
+  const i = t.locations.findIndex((l) => l.relpath);
+  if (i < 0) return "";
+  if (t.kind === "series" || arr(t.locations[i].files).length) return `<a class="btn lamp" href="${titleHref(t)}">Scegli l'episodio</a>`;
+  const disk = esc(diskName(t.locations[i].disk));
+  return `<button type="button" class="btn lamp only-tv" data-act="play" data-id="${esc(t.id)}" data-i="${i}" data-title="${esc(t.title)}">Guarda · disco ${disk}</button>
+    <button type="button" class="btn lamp only-mac" data-act="guarda" data-id="${esc(t.id)}" data-i="${i}">Guarda · disco ${disk}</button>`;
+}
+
+function rassegnaMeta(e) {
+  const { t } = e;
+  const bits = [t.year, e.own ? director(t) : t.services.join(", "), e.own ? runtimeText(t.runtime) : (t.kind === "series" ? "serie" : "")];
+  return bits.filter(Boolean).map((b) => `<span>${esc(b)}</span>`).join("");
+}
+
+const rControls = (id, first, last) => `<span class="r-ctl">
+  ${first ? "" : `<button type="button" class="btn ghost" data-act="r-su" data-id="${esc(id)}" aria-label="Sposta prima">Prima</button>`}
+  ${last ? "" : `<button type="button" class="btn ghost" data-act="r-giu" data-id="${esc(id)}" aria-label="Sposta dopo">Dopo</button>`}
+  <button type="button" class="btn ghost" data-act="r-visto" data-id="${esc(id)}">Visto</button>
+  <button type="button" class="btn ghost" data-act="r-togli" data-id="${esc(id)}">Togli</button></span>`;
+
+export function rassegnaView(items, ctx) {
+  const todo = items.filter((x) => !x.seen).map((x) => ({ it: x, e: rassegnaEntry(x, ctx) })).filter((x) => x.e);
+  const done = items.filter((x) => x.seen).map((x) => ({ it: x, e: rassegnaEntry(x, ctx) })).filter((x) => x.e);
+  if (!todo.length && !done.length) {
+    return `<div class="page rassegna"><h1>Rassegna</h1>
+      <div class="empty"><p>La tua rassegna è vuota.</p>
+      <p>Nella scheda di un film, o tra i Suggerimenti, premi «Aggiungi alla rassegna»: i titoli si mettono in fila qui, nell'ordine che preferisci.</p>
+      <a class="btn" href="#/catalogo">Vai al catalogo</a></div></div>`;
+  }
+  const minutes = todo.reduce((m, x) => m + (x.e.own ? x.e.t.runtime || 0 : 0), 0);
+  const unknown = todo.some((x) => !x.e.own || !x.e.t.runtime);
+  const sum = todo.length
+    ? `${todo.length} ${todo.length === 1 ? "titolo" : "titoli"} in programma${minutes ? `, ${unknown ? "almeno " : ""}${runtimeText(minutes)} di visione` : ""}.`
+    : "Hai visto tutto quello che avevi in programma.";
+  const [head, ...rest] = todo;
+  const next = head ? (() => {
+    const { t } = head.e;
+    const plot = t.synopsis || t.overview || "";
+    return `<section class="next" aria-label="Il prossimo">
+      <span class="r-num" aria-hidden="true">1</span>
+      <a class="next-art" href="${head.e.own ? titleHref(t) : TMDB_WATCH(t.id)}"${head.e.own ? "" : ' target="_blank" rel="noopener"'}>${poster(t, "w342")}</a>
+      <div class="next-body"><p class="r-kicker">Il prossimo</p>
+        <h2>${esc(t.title)}</h2><p class="r-meta">${rassegnaMeta(head.e)}</p>
+        ${plot ? `<p class="r-plot">${esc(plot.length > 320 ? plot.slice(0, 317).replace(/\s+\S*$/, "") + "…" : plot)}</p>` : ""}
+        <p class="r-go">${rassegnaWatch(head.e)}${head.e.own ? `<a class="btn ghost" href="${titleHref(t)}">Scheda</a>` : ""}</p>
+        ${rControls(t.id, true, !rest.length)}
+        <p class="find-msg" role="status" aria-live="polite"></p></div></section>`;
+  })() : "";
+  const row = (x, n, last) => {
+    const { t } = x.e;
+    return `<li class="r-row"><span class="r-num" aria-hidden="true">${n}</span>
+      <a class="r-art" href="${x.e.own ? titleHref(t) : TMDB_WATCH(t.id)}"${x.e.own ? "" : ' target="_blank" rel="noopener"'}>${poster(t, "w185")}</a>
+      <div class="r-body"><h3>${esc(t.title)}</h3><p class="r-meta">${rassegnaMeta(x.e)}</p>
+        <p class="r-go">${rassegnaWatch(x.e)}</p><p class="find-msg" role="status" aria-live="polite"></p></div>
+      ${rControls(t.id, false, last)}</li>`;
+  };
+  const list = rest.length ? `<ol class="r-list" start="2">${rest.map((x, i) => row(x, i + 2, i === rest.length - 1)).join("")}</ol>` : "";
+  const seen = done.length ? `<section class="r-seen"><h2>Già visti</h2><ul>${done.map((x) => `<li>
+      <a href="${x.e.own ? titleHref(x.e.t) : TMDB_WATCH(x.e.t.id)}">${esc(x.e.t.title)}</a> <span class="quiet">${esc(x.e.t.year ?? "")}</span>
+      <span class="r-ctl"><button type="button" class="btn ghost" data-act="r-visto" data-id="${esc(x.e.t.id)}">Rimetti in programma</button>
+      <button type="button" class="btn ghost" data-act="r-togli" data-id="${esc(x.e.t.id)}">Togli</button></span></li>`).join("")}</ul></section>` : "";
+  return `<div class="page rassegna"><h1>Rassegna</h1><p class="lede">${sum}</p>${next}${list}${seen}</div>`;
 }
 
 // ---------- scheda ----------
@@ -367,6 +451,7 @@ export function titleView(t, ctx) {
   const sim = similar(t, titles);
   return `<article class="title-page">
     <div class="tp-head"><button type="button" class="btn ghost" data-act="back">Indietro</button>
+      ${rassegnaButton(t.id, ctx.rassegna)}
       <button type="button" class="btn ghost" data-act="copy">Copia il link</button></div>
     <div class="tp">
       <div class="tp-poster">${poster(t, "w500")}</div>

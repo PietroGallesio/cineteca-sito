@@ -71,6 +71,30 @@ export function streamingFor(st, filters) {
   return null;
 }
 
+// ---------- rassegna: i titoli da vedere prossimamente (salvati sul Mac) ----------
+export function rassegnaToggle(items, id, today = new Date().toISOString().slice(0, 10)) {
+  return items.some((x) => x.id === id) ? items.filter((x) => x.id !== id) : [...items, { id, added: today, seen: false }];
+}
+
+// Scambia il titolo con il vicino da vedere sopra (-1) o sotto (+1); i già visti restano dove sono.
+export function rassegnaMove(items, id, delta) {
+  const i = items.findIndex((x) => x.id === id);
+  if (i < 0) return items;
+  let j = i + delta;
+  while (j >= 0 && j < items.length && items[j].seen) j += delta;
+  if (j < 0 || j >= items.length) return items;
+  const out = items.slice();
+  [out[i], out[j]] = [out[j], out[i]];
+  return out;
+}
+
+export function rassegnaSeen(items, id, seen) {
+  const it = items.find((x) => x.id === id);
+  if (!it) return items;
+  const rest = items.filter((x) => x.id !== id);
+  return seen ? items.map((x) => (x.id === id ? { ...x, seen: true } : x)) : [...rest, { ...it, seen: false }];
+}
+
 // Menu del disco (solo versione personale): null = tutti i dischi, altrimenti l'elenco dei dischi ammessi.
 export function scopeTitles(titles, disks) {
   return disks ? titles.filter((t) => t.locations.some((l) => disks.includes(l.disk))) : titles.slice();
@@ -98,7 +122,7 @@ export function facetCounts(titles, filters) {
 }
 
 // ---------- stato nell'URL ----------
-const VIEWS = ["catalogo", "percorsi", "percorso", "titolo", "valore", "altro", "registi", "attori", "streaming", "suggerimenti"];
+const VIEWS = ["catalogo", "percorsi", "percorso", "titolo", "valore", "altro", "registi", "attori", "streaming", "suggerimenti", "rassegna"];
 const encId = (s) => encodeURIComponent(s).replace(/%3A/gi, ":");
 
 // Un link copiato male (es. «%» da solo) non deve lasciare la pagina bianca: si tiene il testo com'è.
@@ -128,7 +152,7 @@ export function parseState(hash) {
 export function stateToHash(s) {
   if (s.view === "titolo" || s.view === "percorso") return `#/${s.view}/${encId(s.id || "")}`;
   if (s.view === "valore") return "#/valore" + (s.threshold != null ? `?soglia=${s.threshold}` : "");
-  if (["percorsi", "altro", "registi", "attori", "streaming", "suggerimenti"].includes(s.view)) return `#/${s.view}`;
+  if (["percorsi", "altro", "registi", "attori", "streaming", "suggerimenti", "rassegna"].includes(s.view)) return `#/${s.view}`;
   const parts = [];
   if (s.q) parts.push("q=" + encodeURIComponent(s.q));
   for (const [key, param] of FACETS) {
@@ -154,7 +178,7 @@ export const SORTS = {
 };
 
 // ---------- applicazione ----------
-const app = { data: null, all: [], titles: [], byId: new Map(), index: null, state: parseState(""), disks: null, scope: "" };
+const app = { data: null, all: [], titles: [], byId: new Map(), index: null, state: parseState(""), disks: null, scope: "", rassegna: null };
 const SCOPE_KEY = "cineteca.disco";
 const COLLEGATI = "@collegati";
 const inScope = (t) => !app.disks || t.locations.some((l) => app.disks.includes(l.disk));
@@ -226,7 +250,8 @@ function render() {
   if (state.view !== "catalogo") document.body.classList.remove("facets-open");
   const root = document.getElementById("app");
   const ctx = { data, state, byId: app.byId, titles: app.titles, hash: stateToHash, facets: FACETS, inScope, scoped: !!app.disks,
-    streaming: state.view === "catalogo" ? streamingFor(data.streaming, state.filters) : null };
+    streaming: state.view === "catalogo" ? streamingFor(data.streaming, state.filters) : null,
+    rassegna: app.rassegna, rassegnaIds: new Set((app.rassegna || []).filter((x) => !x.seen).map((x) => x.id)) };
   document.querySelectorAll("[data-nav]").forEach((a) => {
     const coll = state.view === "catalogo" && (state.filters.raccolta || []).length === 1 ? state.filters.raccolta[0] : null;
     const on = coll ? a.dataset.nav === coll
@@ -245,7 +270,8 @@ function render() {
   else if (state.view === "valore" && data.personal) html = V.limitedView(ctx, limitedValue);
   else if (state.view === "registi") html = V.peopleView("registi", rankPeople(app.titles, "directors", 2), ctx);
   else if (state.view === "attori") html = V.peopleView("attori", rankPeople(app.titles, "cast", 3), ctx);
-  else if (state.view === "suggerimenti" && data.streaming?.suggestions) html = V.suggestionsView(data.streaming, app.byId);
+  else if (state.view === "rassegna" && app.rassegna) { html = V.rassegnaView(app.rassegna, ctx); title = "Rassegna · Cineteca"; }
+  else if (state.view === "suggerimenti" && data.streaming?.suggestions) html = V.suggestionsView(data.streaming, app.byId, ctx.rassegnaIds);
   else if (state.view === "streaming" && data.streaming) html = V.streamingView(data.streaming, ON_TV ? tvApps() : null);
   else if (state.view === "altro" && data.personal) html = V.otherView(data.titles.filter((t) => (t.kind === "extra" || t.kind === "altro") && inScope(t)));
   else {
@@ -255,9 +281,9 @@ function render() {
   const keep = ON_TV ? focusSelector(document.activeElement, root) : null;
   root.innerHTML = html;
   document.title = title;
-  if (state.view !== "catalogo" || !app.keepScroll) window.scrollTo(0, 0);
+  if (!app.stay && (state.view !== "catalogo" || !app.keepScroll)) window.scrollTo(0, 0);
   if (ON_TV) tvFocus(keep, state);
-  app.keepScroll = false;
+  app.keepScroll = app.stay = false;
 }
 
 // Sul TV la selezione non deve perdersi quando la pagina si ridisegna (per esempio dopo un filtro).
@@ -324,6 +350,12 @@ function bind() {
     else if (act === "guarda" || act === "tv" || act === "finder") findOnDisk(el);
     else if (act === "play") playOnTv(el);
     else if (act === "app" && ON_TV) { e.preventDefault(); openTvApp(el); }
+    else if (act.startsWith("r-") && app.rassegna) {
+      const id = el.dataset.id, r = app.rassegna, it = r.find((x) => x.id === id);
+      if (act === "r-toggle" || act === "r-togli") saveRassegna(act === "r-togli" ? r.filter((x) => x.id !== id) : rassegnaToggle(r, id));
+      else if (act === "r-su" || act === "r-giu") saveRassegna(rassegnaMove(r, id, act === "r-su" ? -1 : 1));
+      else if (act === "r-visto" && it) saveRassegna(rassegnaSeen(r, id, !it.seen));
+    }
     else if (act === "copy") navigator.clipboard?.writeText(location.href).then(() => { el.textContent = "Link copiato"; });
   });
   document.addEventListener("change", (e) => {
@@ -390,6 +422,40 @@ async function playOnTv(btn) {
   }
 }
 
+function rassegnaCount() {
+  const a = document.querySelector('[data-nav="rassegna"]');
+  if (!a) return;
+  a.toggleAttribute("hidden", !app.rassegna);
+  const n = (app.rassegna || []).filter((x) => !x.seen).length;
+  a.querySelector(".count").textContent = n ? String(n) : "";
+}
+
+async function loadRassegna() {
+  if (!app.data.personal) return;
+  try {
+    const res = await fetch("rassegna", { cache: "no-store" });
+    if (res.ok) app.rassegna = (await res.json()).items || [];
+  } catch { /* fuori dall'app del Mac la rassegna non c'è */ }
+  rassegnaCount();
+}
+
+// La pagina cambia subito; il Mac salva e rimanda la lista com'è davvero.
+async function saveRassegna(items) {
+  app.rassegna = items;
+  rassegnaCount();
+  app.stay = true; // si resta dove si era: la lista cambia sotto gli occhi, la pagina non salta in cima
+  render();
+  try {
+    const res = await fetch("rassegna", { method: "POST", headers: { "Content-Type": "application/json", "X-Cineteca": "1" },
+      body: JSON.stringify({ items }) });
+    if (!res.ok) throw new Error(String(res.status));
+    const saved = (await res.json()).items;
+    if (JSON.stringify(saved) !== JSON.stringify(app.rassegna)) { app.rassegna = saved; rassegnaCount(); app.stay = true; render(); }
+  } catch {
+    document.getElementById("stamp").textContent = "La rassegna non è stata salvata: controlla che l'app Cineteca sul Mac sia aperta.";
+  }
+}
+
 // Le app installate sul TV (Prime Video, HBO Max…): le elenca l'app Cineteca del televisore.
 function tvApps() {
   try { return typeof globalThis.CinetecaTV.apps === "function" ? JSON.parse(globalThis.CinetecaTV.apps()) : []; } catch { return []; }
@@ -428,6 +494,7 @@ async function init() {
   if (app.data.personal) { try { saved = localStorage.getItem(SCOPE_KEY) || ""; } catch { /* niente */ } }
   setupScope();
   await applyScope(saved, { rerender: false });
+  await loadRassegna();
   bind();
   render();
 }

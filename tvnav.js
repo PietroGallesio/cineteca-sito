@@ -42,12 +42,31 @@ export function focusFirst(root = document) {
   return first;
 }
 
+// Sul TV, selezionare la casella di ricerca con le frecce non deve aprire la tastiera:
+// resta chiusa (sola lettura) finché non si preme OK, e si richiude quando si esce.
+export function armSearch(input) {
+  let reopening = false;
+  input.readOnly = true;
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || !input.readOnly) return;
+    e.preventDefault();
+    input.readOnly = false;
+    reopening = true;
+    input.blur();
+    input.focus(); // rifocalizzata da modificabile: ora Android mostra la tastiera
+    reopening = false;
+  });
+  input.addEventListener("blur", () => { if (!reopening) input.readOnly = true; });
+}
+
 export function setupTvNav() {
+  const q = document.getElementById("q");
+  if (q) armSearch(q);
   document.addEventListener("keydown", (e) => {
     const dir = KEYS[e.key];
     if (!dir) return;
     const cur = document.activeElement;
-    if (cur?.tagName === "INPUT" && (dir === "left" || dir === "right")) return; // il cursore nel testo
+    if (cur?.tagName === "INPUT" && !cur.readOnly && (dir === "left" || dir === "right")) return; // il cursore nel testo
     e.preventDefault();
     if (!cur || cur === document.body) { focusFirst(); return; }
     const els = [...document.querySelectorAll(FOCUSABLE)].filter(visible);
