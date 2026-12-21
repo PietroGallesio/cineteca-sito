@@ -38,7 +38,7 @@ function visible(el) {
 export function focusFirst(root = document) {
   const main = root.querySelector("#app");
   const first = [...(main || root).querySelectorAll(FOCUSABLE)].find(visible);
-  first?.focus();
+  first?.focus({ preventScroll: true }); // la pagina resta inquadrata dall'alto
   return first;
 }
 

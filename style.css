@@ -380,3 +380,6 @@ dialog.trailer::backdrop { background: rgba(10, 12, 20, .82); }
   .up-body h3 { font-size: 1.2rem; }
 }
 @media (max-width: 480px) { .up { grid-template-columns: 3rem minmax(0, 1fr); } .up-art { display: none; } }
+.tp-go { margin: 1rem 0 0; }
+.tp-go .btn { font-size: 1.1rem; padding: .6rem 1.3rem; }
+.tp-go .find-msg:empty { display: none; }

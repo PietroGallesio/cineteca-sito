@@ -221,12 +221,16 @@ export function streamingView(st, installed) {
 }
 
 // ---------- suggerimenti (solo versione personale) ----------
-function tastes(p) {
+function tastes(p, byId = new Map()) {
   const line = (label, items, fmt = (x) => x) => (items || []).length
     ? `<div class="taste"><h3>${label}</h3><p>${items.slice(0, 8).map(([k, n]) => `<span>${esc(fmt(k))} <b>${n}</b></span>`).join("")}</p></div>` : "";
-  return `<section class="tastes"><h2>I tuoi gusti, da ${num(p.size)} titoli</h2>
-    <p class="quiet">Quante volte ritornano nella collezione: da qui nascono i suggerimenti.</p>
-    ${line("Generi", p.genres)}${line("Registi", p.directors)}${line("Interpreti", p.cast)}${line("Paesi", p.countries, country)}</section>`;
+  const watched = arr(p.watched).filter(([id]) => byId.has(id)).map(([id, n]) => [byId.get(id).title, n === 1 ? "1 volta" : `${n} volte`]);
+  const plays = p.plays || 0;
+  return `<section class="tastes"><h2>I tuoi gusti, da ${num(p.size)} titoli${plays ? `, ${plays} guardati con la Cineteca` : ""}</h2>
+    <p class="quiet">${plays
+      ? "Quanto ritornano nella collezione, pesati su quello che guardi: un film lanciato conta tre volte, uno riguardato cinque."
+      : "Quante volte ritornano nella collezione: da qui nascono i suggerimenti. I film che lanci dalla Cineteca conteranno di più."}</p>
+    ${plays ? line("Guardati di più", watched) : ""}${line("Generi", p.genres)}${line("Registi", p.directors)}${line("Interpreti", p.cast)}${line("Paesi", p.countries, country)}</section>`;
 }
 
 function suggestionItem(s, st, byId, rIds) {
@@ -250,7 +254,7 @@ export function suggestionsView(st, byId, rIds = null) {
   return `<div class="page"><h1>Suggerimenti</h1>
     <p class="lede">Film e serie dei tuoi abbonamenti che si avvicinano di più a ciò che hai già: stessi registi e interpreti,
       generi e temi che ritornano spesso nella collezione, e un occhio alla qualità. Prima i più affini.</p>
-    ${tastes(sg.profile)}
+    ${tastes(sg.profile, byId)}
     <section><h2>Film</h2>${list(sg.films)}</section>
     <section><h2>Serie</h2>${list(sg.series)}</section></div>`;
 }
@@ -431,6 +435,15 @@ export function rassegnaView(items, ctx) {
 }
 
 // ---------- scheda ----------
+// Sul TV «Guarda» sta anche in cima, accanto al titolo: si parte da lì senza scendere in fondo alla pagina.
+function tvGo(t, personal) {
+  if (!personal || t.kind === "series") return "";
+  const i = arr(t.locations).findIndex((l) => l.relpath && !arr(l.files).length);
+  if (i < 0) return "";
+  return `<div class="tp-go only-tv"><button type="button" class="btn lamp" data-act="play" data-id="${esc(t.id)}" data-i="${i}" data-title="${esc(t.title)}">Guarda · disco ${esc(diskName(t.locations[i].disk))}</button>
+    <p class="find-msg" role="status" aria-live="polite"></p></div>`;
+}
+
 function credits(t) {
   const link = (field, name) => field === "directors" || field === "creators"
     ? `<a href="#/catalogo?regista=${encodeURIComponent(name)}">${esc(name)}</a>`
@@ -552,6 +565,7 @@ export function titleView(t, ctx) {
         ${t.original_title && t.original_title !== t.title ? `<p class="orig">${esc(t.original_title)}</p>` : ""}
         <p class="facts">${facts.map((f) => `<span>${f}</span>`).join("")}</p>
         ${tags.length ? `<p class="tags">${tags.join("")}</p>` : ""}
+        ${tvGo(t, personal)}
         ${t.verified ? "" : `<p class="warn">Titolo non ancora riconosciuto: i dati vengono dal nome del file.</p>`}
         ${t.synopsis ? `<p class="synopsis">${esc(t.synopsis)}</p>` : ""}
         ${moods ? `<p class="moods">${moods}</p>` : ""}

@@ -282,7 +282,9 @@ function render() {
   const keep = ON_TV ? focusSelector(document.activeElement, root) : null;
   root.innerHTML = html;
   document.title = title;
-  if (!app.stay && (state.view !== "catalogo" || !app.keepScroll)) window.scrollTo(0, 0);
+  if (app.stay) { /* la pagina resta dov'è: si è solo cambiata la rassegna o un interruttore */ }
+  else if (state.view === "catalogo" && app.keepScroll) window.scrollTo(0, keptScroll(scrollY, resultsTop()));
+  else window.scrollTo(0, 0);
   if (ON_TV) tvFocus(keep, state);
   app.keepScroll = app.stay = false;
 }
@@ -297,14 +299,30 @@ function focusSelector(el, root) {
   return href ? `a[href="${CSS.escape(href)}"]` : null;
 }
 
+// Dopo un filtro o un ordinamento: se si era già scesi dentro i risultati, si riparte dal loro inizio;
+// se si era più in alto, non si sposta nulla.
+export function keptScroll(y, top) {
+  return y > top ? top : y;
+}
+
+// Dove cominciano i risultati, tenendo conto della testata che sul Mac resta fissa in alto.
+function resultsTop() {
+  const el = document.querySelector("#app .results");
+  if (!el) return 0;
+  const header = document.querySelector("header.top");
+  const fixed = header && getComputedStyle(header).position === "sticky" ? header.getBoundingClientRect().height : 0;
+  return Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY - fixed - 12));
+}
+
 function tvFocus(keep, state) {
   const root = document.getElementById("app");
   const kept = keep && root.querySelector(keep);
   if (kept) { kept.focus({ preventScroll: true }); return; }
   const inHeader = document.querySelector("header.top").contains(document.activeElement);
   if (inHeader && state.view === "catalogo") return; // sta scrivendo una ricerca o scegliendo dal menu
-  const play = state.view === "titolo" && root.querySelector('[data-act="play"]');
-  if (play) play.focus(); else focusFirst();
+  // Nella scheda si parte da Guarda, che sta in cima accanto al titolo: la pagina resta inquadrata dall'alto.
+  const play = state.view === "titolo" && root.querySelector('.tp-go [data-act="play"]');
+  if (play) play.focus({ preventScroll: true }); else focusFirst();
 }
 
 function toggleFilter(key, value) {
@@ -376,8 +394,8 @@ function bind() {
 
 // «Guarda» (VLC) e «Mostra nel Finder»: li esegue l'app Cineteca sul Mac, che sa dove sono i dischi.
 async function findOnDisk(btn) {
-  const msg = btn.closest("li").querySelector(".find-msg");
-  const show = (text, ok) => { msg.textContent = text; msg.classList.toggle("warn", !ok); };
+  const msg = btn.closest("li, .tp-go, .next")?.querySelector(".find-msg");
+  const show = (text, ok) => { if (msg) { msg.textContent = text; msg.classList.toggle("warn", !ok); } };
   btn.disabled = true;
   if (btn.dataset.act === "tv") show("Cerco il TV sulla rete…", true);
   try {
