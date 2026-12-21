@@ -81,10 +81,21 @@ export function poster(t, size = "w342") {
 const director = (t) => arr(t.directors).concat(arr(t.creators)).slice(0, 2).join(", ");
 const scoreBadge = (t) => (t.score == null ? "" : `<span class="score" title="Voto Cineteca">${t.score}</span>`);
 
+// Il titolo originale sotto quello italiano, tra parentesi: solo se dice qualcosa in più
+// (non se è già dentro il titolo, come «A Scanner Darkly - Un oscuro scrutare», o se cambiano solo gli accenti).
+const fold = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export function originalNote(t) {
+  if (!t.original_title || t.original_title === t.title) return "";
+  if (/[^\p{Script=Latin}\p{N}\p{P}\p{S}\s]/u.test(t.original_title)) return `(${t.original_title})`; // giapponese, cirillico…
+  const o = fold(t.original_title);
+  return o && !fold(t.title).includes(o) ? `(${t.original_title})` : "";
+}
+
 function card(t, reason, marked) {
+  const orig = originalNote(t);
   return `<a class="card" href="#/titolo/${encodeURIComponent(t.id).replace(/%3A/g, ":")}">
     ${poster(t)}${marked ? `<span class="mark" title="In rassegna" aria-label="In rassegna"></span>` : ""}
-    <span class="cap"><span class="ct">${esc(t.title)}</span>
+    <span class="cap"><span class="ct">${esc(t.title)}</span>${orig ? `<span class="co">${esc(orig)}</span>` : ""}
       <span class="cm"><span>${esc(t.year ?? "")}${t.kind === "series" ? " serie" : ""}</span>${scoreBadge(t)}</span>
       ${reason && reason !== "titolo" ? `<span class="why">${esc(reason)}</span>` : ""}</span>
   </a>`;
@@ -125,7 +136,7 @@ function chips(state) {
 
 function listTable(list, reasons) {
   const rows = list.map((t) => `<tr>
-    <td class="lt"><a href="${titleHref(t)}">${esc(t.title)}</a>${t.original_title && t.original_title !== t.title ? `<small>${esc(t.original_title)}</small>` : ""}
+    <td class="lt"><a href="${titleHref(t)}">${esc(t.title)}</a>${originalNote(t) ? `<small>${esc(originalNote(t))}</small>` : ""}
       ${reasons.get(t.id) && reasons.get(t.id) !== "titolo" ? `<small class="why">${esc(reasons.get(t.id))}</small>` : ""}</td>
     <td class="num">${esc(t.year ?? "")}</td>
     <td class="ld">${esc(director(t))}</td>
@@ -394,7 +405,7 @@ export function rassegnaView(items, ctx) {
   const todo = items.filter((x) => !x.seen).map((x) => ({ it: x, e: rassegnaEntry(x, ctx) })).filter((x) => x.e);
   const done = items.filter((x) => x.seen).map((x) => ({ it: x, e: rassegnaEntry(x, ctx) })).filter((x) => x.e);
   if (!todo.length && !done.length) {
-    return `<div class="page rassegna"><h1>Rassegna</h1>
+    return `<div class="page rassegna"><h1>La mia rassegna</h1>
       <div class="empty"><p>La tua rassegna è vuota.</p>
       <p>Nella scheda di un film, o tra i Suggerimenti, premi «Aggiungi alla rassegna»: i titoli si mettono in fila qui, nell'ordine che preferisci.</p>
       <a class="btn" href="#/catalogo">Vai al catalogo</a></div></div>`;
@@ -431,7 +442,7 @@ export function rassegnaView(items, ctx) {
       <a href="${entryHref(x.e)}"${entryTarget(x.e)}>${esc(x.e.t.title)}</a> <span class="quiet">${esc(x.e.t.year ?? "")}</span>
       <span class="r-ctl"><button class="btn ghost" data-act="r-visto" data-id="${esc(x.e.t.id)}">Rimetti in programma</button>
       <button class="btn ghost" data-act="r-togli" data-id="${esc(x.e.t.id)}">Togli</button></span></li>`).join("")}</ul></section>` : "";
-  return `<div class="page rassegna"><h1>Rassegna</h1><p class="lede">${sum}</p>${next}${list}${seen}</div>`;
+  return `<div class="page rassegna"><h1>La mia rassegna</h1><p class="lede">${sum}</p>${next}${list}${seen}</div>`;
 }
 
 // ---------- scheda ----------

@@ -253,9 +253,8 @@ function render() {
     streaming: state.view === "catalogo" ? streamingFor(data.streaming, state.filters) : null,
     rassegna: app.rassegna, rassegnaIds: new Set((app.rassegna || []).filter((x) => !x.seen).map((x) => x.id)) };
   document.querySelectorAll("[data-nav]").forEach((a) => {
-    const coll = state.view === "catalogo" && (state.filters.raccolta || []).length === 1 ? state.filters.raccolta[0] : null;
-    const on = coll ? a.dataset.nav === coll
-      : a.dataset.nav === state.view || (a.dataset.nav === "percorsi" && state.view === "percorso");
+    // Cult e D'autore stanno nei filtri a sinistra: con quei filtri resta acceso «Catalogo»
+    const on = a.dataset.nav === state.view || (a.dataset.nav === "percorsi" && state.view === "percorso");
     a.toggleAttribute("aria-current", on);
   });
   const q = document.getElementById("q");
@@ -271,7 +270,7 @@ function render() {
   else if (state.view === "registi") html = V.peopleView("registi", rankPeople(app.titles, "directors", 2), ctx);
   else if (state.view === "attori") html = V.peopleView("attori", rankPeople(app.titles, "cast", 3), ctx);
   else if (state.view === "in-arrivo" && data.streaming?.upcoming) { html = V.upcomingView(data.streaming, ctx, { mine: app.upMine }); title = "In arrivo · Cineteca"; }
-  else if (state.view === "rassegna" && app.rassegna) { html = V.rassegnaView(app.rassegna, ctx); title = "Rassegna · Cineteca"; }
+  else if (state.view === "rassegna" && app.rassegna) { html = V.rassegnaView(app.rassegna, ctx); title = "La mia rassegna · Cineteca"; }
   else if (state.view === "suggerimenti" && data.streaming?.suggestions) html = V.suggestionsView(data.streaming, app.byId, ctx.rassegnaIds);
   else if (state.view === "streaming" && data.streaming) html = V.streamingView(data.streaming, ON_TV ? tvApps() : null);
   else if (state.view === "altro" && data.personal) html = V.otherView(data.titles.filter((t) => (t.kind === "extra" || t.kind === "altro") && inScope(t)));
