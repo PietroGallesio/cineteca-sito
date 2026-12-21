@@ -227,7 +227,19 @@ body.scoped .scope select { color: var(--lamp); border-color: var(--lamp); }
 /* ---------- app Cineteca sul TV: si usa con il telecomando ---------- */
 body:not(.tv) .only-tv, body.tv .only-mac { display: none; }
 body.tv :focus { outline: 4px solid var(--lamp); outline-offset: 3px; }
-body.tv a.card:focus { transform: scale(1.05); transition: transform .12s; position: relative; z-index: 2; }
+/* la scheda selezionata si ingrandisce senza cambiare l'impaginazione: niente ricalcolo della pagina a ogni tasto */
+body.tv a.card { position: relative; }
+body.tv a.card:focus { transform: scale(1.05); transition: transform .12s; z-index: 2; }
+/* TV: in alto una sola fila di sezioni (destra e sinistra), sotto ricerca e disco (in basso) */
+body.tv .bar { align-items: center; gap: 1.5rem; }
+body.tv nav { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 1.1rem;
+  padding: .45rem .3rem .55rem; mask-image: linear-gradient(90deg, #000 92%, transparent); }
+body.tv nav::-webkit-scrollbar { display: none; }
+body.tv nav a { flex: none; white-space: nowrap; }
+body.tv nav a[data-nav="cult"], body.tv nav a[data-nav="suggerimenti"], body.tv nav a[data-nav="valore"] { margin-left: 1.2rem; position: relative; }
+body.tv nav a[data-nav="cult"]::before, body.tv nav a[data-nav="suggerimenti"]::before, body.tv nav a[data-nav="valore"]::before {
+  content: ""; position: absolute; left: -1.2rem; top: .2em; bottom: .35em; border-left: 1px solid var(--line); }
+body.tv .searchbar .scope { display: flex; align-items: center; }
 body.tv .skip { display: none; }
 body.tv .top { position: static; }
 body.tv .facets { top: 1rem; max-height: calc(100vh - 2rem); }
@@ -383,3 +395,7 @@ dialog.trailer::backdrop { background: rgba(10, 12, 20, .82); }
 .tp-go { margin: 1rem 0 0; }
 .tp-go .btn { font-size: 1.1rem; padding: .6rem 1.3rem; }
 .tp-go .find-msg:empty { display: none; }
+/* TV: il segnaposto sopra la casella di ricerca (vedi tvnav.js) */
+.q-wrap { position: relative; flex: 1; min-width: 0; display: flex; }
+.q-wrap input { flex: 1; }
+.q-proxy { position: absolute; inset: 0; border-radius: var(--r); }

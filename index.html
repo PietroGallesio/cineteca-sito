@@ -30,11 +30,11 @@
     </nav>
     <label class="scope only-personal"><span class="sr">Mostra i titoli di</span><select id="scope"></select></label>
   </div>
-  <form class="searchbar" id="search" role="search">
+  <div class="searchbar" id="search" role="search">
     <label for="q" class="sr">Cerca</label>
     <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Cerca un titolo, un regista, un attore, un tema">
-    <button type="button" id="surprise" class="btn lamp">Sorprendimi</button>
-  </form>
+    <button id="surprise" class="btn lamp">Sorprendimi</button>
+  </div>
 </header>
 <main id="app" tabindex="-1"><p class="loading">Caricamento del catalogo…</p></main>
 <footer class="foot">
@@ -43,7 +43,7 @@
 </footer>
 <script type="module" src="app.js"></script>
 <dialog id="trailer" class="trailer" aria-labelledby="trailer-title">
-  <div class="trailer-bar"><h2 id="trailer-title">Trailer</h2><button type="button" class="btn ghost" data-close>Chiudi</button></div>
+  <div class="trailer-bar"><h2 id="trailer-title">Trailer</h2><button class="btn ghost" data-close>Chiudi</button></div>
   <div class="frame"></div>
 </dialog>
 </body>

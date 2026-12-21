@@ -105,10 +105,10 @@ function facetsPanel(counts, ctx) {
       const on = selected.includes(v);
       const n = c[v] || 0;
       if (!n && !on) return "";
-      return `<li${collapse && i >= 8 && !on ? ' class="extra"' : ""}><button type="button" data-act="filter" data-key="${key}" data-value="${esc(v)}" aria-pressed="${on}">
+      return `<li${collapse && i >= 8 && !on ? ' class="extra"' : ""}><button data-act="filter" data-key="${key}" data-value="${esc(v)}" aria-pressed="${on}">
         <span>${esc(valueLabel(key, v))}</span><span class="n">${n}</span></button></li>`;
     }).join("");
-    const more = collapse ? `<button type="button" class="more" data-act="more">Mostra tutti (${values.length})</button>` : "";
+    const more = collapse ? `<button class="more" data-act="more">Mostra tutti (${values.length})</button>` : "";
     html += `<section class="facet"><h3>${FACET_LABELS[key]}</h3><ul>${items}</ul>${more}</section>`;
   }
   return html || `<p class="quiet">Nessun filtro disponibile.</p>`;
@@ -117,9 +117,9 @@ function facetsPanel(counts, ctx) {
 function chips(state) {
   const out = [];
   for (const [key, vs] of Object.entries(state.filters)) {
-    for (const v of vs) out.push(`<button type="button" class="chip" data-act="filter" data-key="${key}" data-value="${esc(v)}" aria-label="Togli il filtro ${esc(valueLabel(key, v))}">${esc(valueLabel(key, v))}<span aria-hidden="true">×</span></button>`);
+    for (const v of vs) out.push(`<button class="chip" data-act="filter" data-key="${key}" data-value="${esc(v)}" aria-label="Togli il filtro ${esc(valueLabel(key, v))}">${esc(valueLabel(key, v))}<span aria-hidden="true">×</span></button>`);
   }
-  if (out.length > 1 || (out.length && state.q)) out.push(`<button type="button" class="chip clear" data-act="clear">Azzera tutto</button>`);
+  if (out.length > 1 || (out.length && state.q)) out.push(`<button class="chip clear" data-act="clear">Azzera tutto</button>`);
   return out.join("");
 }
 
@@ -144,21 +144,21 @@ export function catalogView(list, reasons, counts, ctx) {
   const sortSel = `<label class="sort">Ordina per <select id="sort">${sorts.map(([v, l]) => `<option value="${v}"${state.sort === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>`;
   const layout = state.layout === "elenco" ? "elenco" : "griglia";
   const toggle = `<div class="seg" role="group" aria-label="Vista">${["griglia", "elenco"].map((v) =>
-    `<button type="button" data-act="layout" data-value="${v}" aria-pressed="${layout === v}">${v === "griglia" ? "Locandine" : "Elenco"}</button>`).join("")}</div>`;
+    `<button data-act="layout" data-value="${v}" aria-pressed="${layout === v}">${v === "griglia" ? "Locandine" : "Elenco"}</button>`).join("")}</div>`;
   const count = state.q
     ? `<strong>${list.length}</strong> ${list.length === 1 ? "risultato" : "risultati"} per «${esc(state.q)}»`
     : `<strong>${list.length}</strong> ${list.length === 1 ? "titolo" : "titoli"}`;
   const body = !list.length
     ? `<div class="empty"><p>Nessun titolo corrisponde a questa selezione.</p><p>Togli un filtro o cambia le parole della ricerca.</p>
-        <button type="button" class="btn" data-act="clear">Azzera ricerca e filtri</button></div>`
+        <button class="btn" data-act="clear">Azzera ricerca e filtri</button></div>`
     : layout === "elenco" ? listTable(list, reasons) : `<div class="grid">${list.map((t) => card(t, reasons.get(t.id), ctx.rassegnaIds?.has(t.id))).join("")}</div>`;
   return `<div class="catalog">
     <aside class="facets" aria-label="Filtri"><div class="facets-head"><h2>Filtri</h2>
-      <button type="button" class="btn ghost close" data-act="facets">Mostra ${list.length} titoli</button></div>${facetsPanel(counts, ctx)}</aside>
+      <button class="btn ghost close" data-act="facets">Mostra ${list.length} titoli</button></div>${facetsPanel(counts, ctx)}</aside>
     <section class="results">
       <div class="toolbar">
         <p class="count">${count}</p>
-        <div class="tools"><button type="button" class="btn ghost facets-btn" data-act="facets">Filtri${nf ? ` (${nf})` : ""}</button>${sortSel}${toggle}</div>
+        <div class="tools"><button class="btn ghost facets-btn" data-act="facets">Filtri${nf ? ` (${nf})` : ""}</button>${sortSel}${toggle}</div>
       </div>
       <div class="chips">${chips(state)}</div>
       ${body}
@@ -211,7 +211,7 @@ export function streamingRow(block, st) {
 export function streamingView(st, installed) {
   const apps = installed ? installedServices(st, installed) : [];
   const buttons = installed ? `<div class="apps">${apps.length
-    ? apps.map((s) => `<button type="button" class="btn" data-act="app" data-app="${esc(s.name)}">${esc(s.name)}</button>`).join("")
+    ? apps.map((s) => `<button class="btn" data-act="app" data-app="${esc(s.name)}">${esc(s.name)}</button>`).join("")
     : `<p class="quiet">Nessuna delle tue app di streaming risulta installata su questo TV.</p>`}<p class="find-msg" role="status"></p></div>` : "";
   const rows = Object.entries(st.sections || {}).map(([sec, refs]) =>
     streamingRow({ title: sec, films: refs.map((id) => ({ id, ...st.films[id] })).filter((f) => f.title).slice(0, 12) }, st)).join("");
@@ -296,7 +296,7 @@ export function releasePeriods(films, today) {
 export function trailerButton(f) {
   if (!f.trailer?.key) return "";
   const lang = f.trailer.lang === "it" ? "" : f.trailer.lang === "en" ? " <small>in inglese</small>" : " <small>in originale</small>";
-  return `<button type="button" class="btn lamp" data-act="trailer" data-key="${esc(f.trailer.key)}" data-title="${esc(f.title)}">Guarda il trailer${lang}</button>`;
+  return `<button class="btn lamp" data-act="trailer" data-key="${esc(f.trailer.key)}" data-title="${esc(f.title)}">Guarda il trailer${lang}</button>`;
 }
 
 function releaseText(f) {
@@ -334,7 +334,7 @@ export function upcomingView(st, ctx = {}, { today = todayIso(), mine = false } 
   const updated = up.updated ? `, aggiornate al ${day(up.updated).getDate()} ${MONTHS[day(up.updated).getMonth()]}` : "";
   const head = `<header class="up-head"><div><h1>In arrivo</h1>
       <p class="lede">Le uscite italiane dei prossimi mesi, al cinema e in streaming${updated}.</p></div>
-      <button type="button" class="btn ${mine ? "lamp on" : "ghost"}" data-act="mine" aria-pressed="${mine}">Solo per te · ${n}</button></header>`;
+      <button class="btn ${mine ? "lamp on" : "ghost"}" data-act="mine" aria-pressed="${mine}">Solo per te · ${n}</button></header>`;
   if (!periods.length) {
     return `<div class="page upcoming">${head}<div class="empty"><p>Nessuna uscita ${mine ? "vicina ai tuoi gusti " : ""}nei prossimi mesi.</p>
       <p>L'elenco si aggiorna da solo una volta alla settimana, con l'app Cineteca aperta sul Mac.</p></div></div>`;
@@ -347,7 +347,7 @@ export function upcomingView(st, ctx = {}, { today = todayIso(), mine = false } 
 export function rassegnaButton(id, items) {
   if (!Array.isArray(items)) return "";
   const on = items.some((x) => x.id === id && !x.seen);
-  return `<button type="button" class="btn ${on ? "lamp on" : "ghost"} r-btn" data-act="r-toggle" data-id="${esc(id)}" aria-pressed="${on}">${on ? "In rassegna · togli" : "Aggiungi alla rassegna"}</button>`;
+  return `<button class="btn ${on ? "lamp on" : "ghost"} r-btn" data-act="r-toggle" data-id="${esc(id)}" aria-pressed="${on}">${on ? "In rassegna · togli" : "Aggiungi alla rassegna"}</button>`;
 }
 
 function rassegnaEntry(it, ctx) {
@@ -373,8 +373,8 @@ function rassegnaWatch(e) {
   if (i < 0) return "";
   if (t.kind === "series" || arr(t.locations[i].files).length) return `<a class="btn lamp" href="${titleHref(t)}">Scegli l'episodio</a>`;
   const disk = esc(diskName(t.locations[i].disk));
-  return `<button type="button" class="btn lamp only-tv" data-act="play" data-id="${esc(t.id)}" data-i="${i}" data-title="${esc(t.title)}">Guarda · disco ${disk}</button>
-    <button type="button" class="btn lamp only-mac" data-act="guarda" data-id="${esc(t.id)}" data-i="${i}">Guarda · disco ${disk}</button>`;
+  return `<button class="btn lamp only-tv" data-act="play" data-id="${esc(t.id)}" data-i="${i}" data-title="${esc(t.title)}">Guarda · disco ${disk}</button>
+    <button class="btn lamp only-mac" data-act="guarda" data-id="${esc(t.id)}" data-i="${i}">Guarda · disco ${disk}</button>`;
 }
 
 function rassegnaMeta(e) {
@@ -385,10 +385,10 @@ function rassegnaMeta(e) {
 }
 
 const rControls = (id, first, last) => `<span class="r-ctl">
-  ${first ? "" : `<button type="button" class="btn ghost" data-act="r-su" data-id="${esc(id)}" aria-label="Sposta prima">Prima</button>`}
-  ${last ? "" : `<button type="button" class="btn ghost" data-act="r-giu" data-id="${esc(id)}" aria-label="Sposta dopo">Dopo</button>`}
-  <button type="button" class="btn ghost" data-act="r-visto" data-id="${esc(id)}">Visto</button>
-  <button type="button" class="btn ghost" data-act="r-togli" data-id="${esc(id)}">Togli</button></span>`;
+  ${first ? "" : `<button class="btn ghost" data-act="r-su" data-id="${esc(id)}" aria-label="Sposta prima">Prima</button>`}
+  ${last ? "" : `<button class="btn ghost" data-act="r-giu" data-id="${esc(id)}" aria-label="Sposta dopo">Dopo</button>`}
+  <button class="btn ghost" data-act="r-visto" data-id="${esc(id)}">Visto</button>
+  <button class="btn ghost" data-act="r-togli" data-id="${esc(id)}">Togli</button></span>`;
 
 export function rassegnaView(items, ctx) {
   const todo = items.filter((x) => !x.seen).map((x) => ({ it: x, e: rassegnaEntry(x, ctx) })).filter((x) => x.e);
@@ -429,8 +429,8 @@ export function rassegnaView(items, ctx) {
   const list = rest.length ? `<ol class="r-list" start="2">${rest.map((x, i) => row(x, i + 2, i === rest.length - 1)).join("")}</ol>` : "";
   const seen = done.length ? `<section class="r-seen"><h2>Già visti</h2><ul>${done.map((x) => `<li>
       <a href="${entryHref(x.e)}"${entryTarget(x.e)}>${esc(x.e.t.title)}</a> <span class="quiet">${esc(x.e.t.year ?? "")}</span>
-      <span class="r-ctl"><button type="button" class="btn ghost" data-act="r-visto" data-id="${esc(x.e.t.id)}">Rimetti in programma</button>
-      <button type="button" class="btn ghost" data-act="r-togli" data-id="${esc(x.e.t.id)}">Togli</button></span></li>`).join("")}</ul></section>` : "";
+      <span class="r-ctl"><button class="btn ghost" data-act="r-visto" data-id="${esc(x.e.t.id)}">Rimetti in programma</button>
+      <button class="btn ghost" data-act="r-togli" data-id="${esc(x.e.t.id)}">Togli</button></span></li>`).join("")}</ul></section>` : "";
   return `<div class="page rassegna"><h1>Rassegna</h1><p class="lede">${sum}</p>${next}${list}${seen}</div>`;
 }
 
@@ -440,7 +440,7 @@ function tvGo(t, personal) {
   if (!personal || t.kind === "series") return "";
   const i = arr(t.locations).findIndex((l) => l.relpath && !arr(l.files).length);
   if (i < 0) return "";
-  return `<div class="tp-go only-tv"><button type="button" class="btn lamp" data-act="play" data-id="${esc(t.id)}" data-i="${i}" data-title="${esc(t.title)}">Guarda · disco ${esc(diskName(t.locations[i].disk))}</button>
+  return `<div class="tp-go only-tv"><button class="btn lamp" data-act="play" data-id="${esc(t.id)}" data-i="${i}" data-title="${esc(t.title)}">Guarda · disco ${esc(diskName(t.locations[i].disk))}</button>
     <p class="find-msg" role="status" aria-live="polite"></p></div>`;
 }
 
@@ -477,7 +477,7 @@ function episodeButtons(t, l, i) {
     const name = season == null ? relpath.split("/").pop().replace(/\.[^.]+$/, "")
       : `${season}×${episode == null ? "?" : pad(episode)}`;
     if (!groups.has(head)) groups.set(head, []);
-    groups.get(head).push(`<button type="button" class="btn ghost" data-act="play" data-id="${esc(t.id)}" data-i="${i}" data-ep="${ep}" data-title="${esc(`${t.title} ${name}`)}">${esc(name)}</button>`);
+    groups.get(head).push(`<button class="btn ghost" data-act="play" data-id="${esc(t.id)}" data-i="${i}" data-ep="${ep}" data-title="${esc(`${t.title} ${name}`)}">${esc(name)}</button>`);
   });
   return `<div class="episodes only-tv">${[...groups].map(([head, btns]) =>
     `<p class="season">${esc(head)} · disco ${esc(diskName(l.disk))}</p><div class="eps">${btns.join("")}</div>`).join("")}</div>`;
@@ -495,10 +495,10 @@ export function locations(t, personal) {
         const d = { id: esc(t.id), i };
         const epList = arr(l.files).length ? episodeButtons(t, l, i) : "";
         extra += `<span class="find">
-          ${epList ? "" : `<button type="button" class="btn lamp only-tv" data-act="play" data-id="${d.id}" data-i="${i}" data-title="${esc(t.title)}">Guarda · disco ${esc(diskName(l.disk))}</button>`}
-          <button type="button" class="btn lamp only-mac" data-act="guarda" data-id="${d.id}" data-i="${i}">Guarda · disco ${esc(diskName(l.disk))}</button>
-          <button type="button" class="btn ghost only-mac" data-act="tv" data-id="${d.id}" data-i="${i}">Guarda sulla TV</button>
-          <button type="button" class="btn ghost only-mac" data-act="finder" data-id="${d.id}" data-i="${i}">Mostra nel Finder</button>
+          ${epList ? "" : `<button class="btn lamp only-tv" data-act="play" data-id="${d.id}" data-i="${i}" data-title="${esc(t.title)}">Guarda · disco ${esc(diskName(l.disk))}</button>`}
+          <button class="btn lamp only-mac" data-act="guarda" data-id="${d.id}" data-i="${i}">Guarda · disco ${esc(diskName(l.disk))}</button>
+          <button class="btn ghost only-mac" data-act="tv" data-id="${d.id}" data-i="${i}">Guarda sulla TV</button>
+          <button class="btn ghost only-mac" data-act="finder" data-id="${d.id}" data-i="${i}">Mostra nel Finder</button>
         </span>${epList}<p class="find-msg" role="status" aria-live="polite"></p>`;
       }
     }
@@ -555,9 +555,9 @@ export function titleView(t, ctx) {
   if (t.imdb_id) links.push(`<a href="https://www.imdb.com/title/${esc(t.imdb_id)}/" target="_blank" rel="noopener">Scheda su IMDb</a>`);
   const sim = similar(t, titles);
   return `<article class="title-page">
-    <div class="tp-head"><button type="button" class="btn ghost" data-act="back">Indietro</button>
+    <div class="tp-head"><button class="btn ghost" data-act="back">Indietro</button>
       ${rassegnaButton(t.id, ctx.rassegna)}
-      <button type="button" class="btn ghost" data-act="copy">Copia il link</button></div>
+      <button class="btn ghost" data-act="copy">Copia il link</button></div>
     <div class="tp">
       <div class="tp-poster">${poster(t, "w500")}</div>
       <div class="tp-main">
