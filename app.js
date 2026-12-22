@@ -391,9 +391,14 @@ function bind() {
   window.addEventListener("hashchange", render);
 }
 
+// Dove un pulsante «Guarda» scrive l'esito: nella sua riga, nel riquadro in cima alla scheda o in «Prossimo».
+export function messageFor(btn) {
+  return btn.closest("li, .tp-go, .next")?.querySelector(".find-msg") || null;
+}
+
 // «Guarda» (VLC) e «Mostra nel Finder»: li esegue l'app Cineteca sul Mac, che sa dove sono i dischi.
 async function findOnDisk(btn) {
-  const msg = btn.closest("li, .tp-go, .next")?.querySelector(".find-msg");
+  const msg = messageFor(btn);
   const show = (text, ok) => { if (msg) { msg.textContent = text; msg.classList.toggle("warn", !ok); } };
   btn.disabled = true;
   if (btn.dataset.act === "tv") show("Cerco il TV sulla rete…", true);
@@ -416,8 +421,8 @@ async function findOnDisk(btn) {
 // Sul TV: il Mac controlla che il disco sia collegato, poi l'app apre il lettore sul televisore.
 async function playOnTv(btn) {
   const ep = btn.dataset.ep == null ? null : Number(btn.dataset.ep);
-  const msg = btn.closest("li").querySelector(".find-msg");
-  const show = (text, ok) => { msg.textContent = text; msg.classList.toggle("warn", !ok); };
+  const msg = messageFor(btn);
+  const show = (text, ok) => { if (msg) { msg.textContent = text; msg.classList.toggle("warn", !ok); } };
   btn.disabled = true;
   try {
     const res = await fetch("azione", {
