@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-19T18:35:32+00:00",
+ "generated": "2026-12-22T20:43:28+00:00",
  "paths": [
   {
    "id": "inizio-pietre-miliari",
@@ -1981,6 +1981,103 @@
     {
      "disk": "Film 2TB",
      "category": "RECENTI"
+    }
+   ]
+  },
+  {
+   "ref": "movie:1279865",
+   "media": "movie",
+   "title": "A New Dawn",
+   "original_title": "花緑青が明ける日に",
+   "alt_titles": [
+    "Hana rokushō ga akeru hi ni",
+    "Hana rokushou ga akeru hi ni",
+    "花绿青绽放之日",
+    "青空花火物語",
+    "ดอกไม้ไฟแห่งรุงอรุณ",
+    "화록청이 밝아오는 날에",
+    "Hanarokushô ga Akeru Hi ni"
+   ],
+   "year": 2026,
+   "runtime": 75,
+   "countries": [
+    "JP",
+    "FR"
+   ],
+   "language": "ja",
+   "genres": [
+    "Animazione",
+    "Dramma"
+   ],
+   "keywords": [
+    "factory",
+    "fireworks",
+    "anime",
+    "comforting",
+    "dignified"
+   ],
+   "overview": "La Obito Fireworks, una fabbrica di fuochi d’artificio situata in una lussureggiante foresta, sta affrontando lo sfratto a causa della riqualificazione della città. Keitaro Tatewaki si è rintanato lì da quattro anni, dedicandosi alla produzione di fuochi d’artificio per completare il fantasma “Shuhari” al posto del padre scomparso. Nel frattempo, la sua amica d’infanzia Kaoru, che dopo un certo incidente ha lasciato la sua città natale, vive a Tokyo. Ma con l’avvicinarsi della data dello sfratto, fa visita alla famiglia Tatewaki. I due si incontrano di nuovo e escogitano un piano sorprendente per scoprire il segreto dei fuochi d’artificio perduti. La chiave è un bellissimo pigmento blu chiamato “verderame floreale\".",
+   "overview_lang": "it",
+   "poster": "/a105UQIL5lblYEeYOtyrsCCjfjO.jpg",
+   "imdb_id": "tt32192760",
+   "directors": [
+    "Yoshitoshi Shinomiya"
+   ],
+   "writers": [
+    "Yoshitoshi Shinomiya"
+   ],
+   "photography": [
+    "富崎杏奈"
+   ],
+   "music": [
+    "Shūta Hasunuma"
+   ],
+   "editors": [
+    "内田恵"
+   ],
+   "cast": [
+    "Riku Hagiwara",
+    "Kotone Furukawa",
+    "Miyu Irino",
+    "Takashi Okabe",
+    "Chō"
+   ],
+   "creators": [],
+   "seasons": null,
+   "years_aired": null,
+   "ratings": {
+    "metascore": null,
+    "imdb": null,
+    "imdb_votes": 42,
+    "rt": null
+   },
+   "awards": {
+    "won": [],
+    "nominated": [],
+    "movements": []
+   },
+   "id": "movie:1279865",
+   "kind": "film",
+   "verified": true,
+   "edition": [],
+   "score": null,
+   "importance": 0,
+   "moods": [
+    "malinconico",
+    "contemplativo",
+    "commovente"
+   ],
+   "impegno": "medio",
+   "cult": false,
+   "autore": false,
+   "section": "Animazione",
+   "synopsis": "La Obito Fireworks, una fabbrica di fuochi d’artificio situata in una lussureggiante foresta, sta affrontando lo sfratto a causa della riqualificazione della città.",
+   "added": "2026-12-22T17:44:10",
+   "sub_ita": false,
+   "locations": [
+    {
+     "disk": "Orange 1TB",
+     "category": ""
     }
    ]
   },
@@ -23853,7 +23950,7 @@
    "music": [],
    "editors": [],
    "cast": [
-    "古川琴音",
+    "Kotone Furukawa",
     "中島歩",
     "玄理",
     "渋川清彦",
