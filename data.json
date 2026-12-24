@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-22T20:43:28+00:00",
+ "generated": "2026-12-24T19:01:42+00:00",
  "paths": [
   {
    "id": "inizio-pietre-miliari",
@@ -35673,6 +35673,115 @@
     {
      "disk": "Film 2TB",
      "category": "RECENTI"
+    }
+   ]
+  },
+  {
+   "ref": "movie:1457866",
+   "media": "movie",
+   "title": "Le nuove disavventure di Cliff Booth",
+   "original_title": "The Further Mis-Adventures of Cliff Booth",
+   "alt_titles": [
+    "The Continuing Adventures of Cliff Booth",
+    "The Adventures of Cliff Booth",
+    "好莱坞往事2",
+    "Нове авантуре Клифа Бута",
+    "Avanture Klifa Buta",
+    "กาลครั้งหนึ่งกับคลิฟฟ์ บูธ และความบรรลัยไม่มีพัก",
+    "後來，有個克里夫",
+    "后来，有个克里夫",
+    "مآزق كليف بوث الجديدة",
+    "Las aventuras de Cliff Booth"
+   ],
+   "year": 2026,
+   "runtime": 141,
+   "countries": [
+    "US"
+   ],
+   "language": "en",
+   "genres": [
+    "Thriller",
+    "Commedia",
+    "Dramma"
+   ],
+   "keywords": [
+    "1970s",
+    "dark comedy",
+    "sequel",
+    "film noir",
+    "hollywood",
+    "los angeles, california",
+    "period drama",
+    "dramedy",
+    "fixer",
+    "irreverent",
+    "offbeat",
+    "witty",
+    "crime"
+   ],
+   "overview": "Otto anni dopo gli eventi di C'era una volta a... Hollywood, Cliff Booth torna in una Los Angeles in trasformazione. Ora lavora come risolutore di problemi nell'ombra del sistema degli studi di Hollywood e si ritrova invischiato in una pericolosa rete di segreti, crimini e tradimenti che metterà alla prova tutto ciò che sa sulla lealtà e sulla sopravvivenza.",
+   "overview_lang": "it",
+   "poster": "/fyVW1LKytl3xWo9T6sz6fXZKC9K.jpg",
+   "imdb_id": "tt36408401",
+   "directors": [
+    "David Fincher"
+   ],
+   "writers": [
+    "Quentin Tarantino"
+   ],
+   "photography": [
+    "Erik Messerschmidt"
+   ],
+   "music": [
+    "Trent Reznor",
+    "Atticus Ross"
+   ],
+   "editors": [
+    "Kirk Baxter"
+   ],
+   "cast": [
+    "Brad Pitt",
+    "Elizabeth Debicki",
+    "Scott Caan",
+    "Yahya Abdul-Mateen II",
+    "Carla Gugino"
+   ],
+   "creators": [],
+   "seasons": null,
+   "years_aired": null,
+   "ratings": {
+    "metascore": 68,
+    "imdb": 7.7,
+    "imdb_votes": 8527,
+    "rt": 77
+   },
+   "awards": {
+    "won": [],
+    "nominated": [],
+    "movements": []
+   },
+   "id": "movie:1457866",
+   "kind": "film",
+   "verified": true,
+   "edition": [],
+   "score": 72,
+   "importance": 0,
+   "moods": [
+    "ironico",
+    "teso",
+    "nostalgico"
+   ],
+   "impegno": "medio",
+   "cult": false,
+   "autore": false,
+   "section": "Thriller, crimine e mistero",
+   "synopsis": "Otto anni dopo gli eventi di C'era una volta a... Hollywood, Cliff Booth torna in una Los Angeles in trasformazione.",
+   "added": "2026-12-24T14:52:33",
+   "sub_ita": false,
+   "locations": [
+    {
+     "disk": "Orange 1TB",
+     "category": ""
     }
    ]
   },
